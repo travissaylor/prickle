@@ -10,9 +10,9 @@ export type Aim = 'first' | 'last' | 'close' | 'strong';
 export const AIMS: Aim[] = ['first', 'last', 'close', 'strong'];
 export interface Rules { name: string; price: number; lives: number; speed: number; win: number; cash: number; note: string }
 export const LEVELS: Record<Level, Rules> = {
-  easy: { name: 'Easy', price: 0.85, lives: 200, speed: 0.9, win: 40, cash: 700, note: 'Cheaper defenders, slower balloons.' },
-  medium: { name: 'Medium', price: 1, lives: 120, speed: 1, win: 60, cash: 650, note: 'The garden as it was meant to be.' },
-  hard: { name: 'Hard', price: 1.12, lives: 60, speed: 1.1, win: 80, cash: 650, note: 'Dearer, faster, and few second chances.' },
+  easy: { name: 'Easy', price: 0.7, lives: 200, speed: 0.8, win: 40, cash: 800, note: 'Cheaper defenders, slower balloons.' },
+  medium: { name: 'Medium', price: 1.1, lives: 100, speed: 1.08, win: 60, cash: 650, note: 'The garden as it was meant to be.' },
+  hard: { name: 'Hard', price: 1.2, lives: 60, speed: 1.12, win: 80, cash: 650, note: 'Dearer, faster, and few second chances.' },
 };
 export const SELL = 0.75;
 
@@ -21,6 +21,8 @@ export class Balloon {
   mist = false; sprout = false; top = 0; grow = 0;
   /** Lowest layer that has already paid, so regrown layers pay nothing. */ paid = 99;
   freeze = 0; slow = 0; slowFor = 0; stun = 0; push = 0; burn = 0; burnFor = 0; wind = 0; hurt = 0;
+  /** Time left in which nothing can hold it again, so no balloon is ever stuck for good. */ loose = 0;
+  /** How often it was blown back. Each puff moves it less than the last. */ shoved = 0;
   /** The last shot that opened this balloon, which must not hit what fell out of it. */ from = 0;
   dead = false;
 }
@@ -62,6 +64,7 @@ export class Game {
   round = 0; cash: number; lives: number; pops = 0; tick = 0; running = false; over: 'won' | 'lost' | null = null; free = false; auto = false; autoWait = 0;
   balloons: Balloon[] = []; shots: Shot[] = []; piles: Pile[] = []; towers: Tower[] = []; events: Event[] = [];
   /** Set false by headless runs that never read events. */ loud = true;
+  /** What each round brings. Tests swap in their own waves. */ wave: (n: number) => Group[] = roundGroups;
   private groups: (Group & { sent: number; t: number })[] = []; private nextId = 1; private flip = 0; private clock = 0;
   private head = new Int32Array(COLS * ROWS); private link = new Int32Array(1024); private bigs: Balloon[] = [];
 
@@ -128,7 +131,7 @@ export class Game {
   startRound(): boolean {
     if (this.running || this.over) return false;
     this.round++; this.running = true; this.clock = 0; this.autoWait = 0;
-    this.groups = roundGroups(this.round).map((g) => ({ ...g, sent: 0, t: g.at }));
+    this.groups = this.wave(this.round).map((g) => ({ ...g, sent: 0, t: g.at }));
     for (const t of this.towers) t.fresh = false;
     this.emit({ t: 'roundStart', round: this.round });
     return true;
@@ -163,7 +166,7 @@ export class Game {
     this.tick++;
     if (!this.running) {
       if (this.auto && this.round > 0 && (this.autoWait += DT) > 1.2) this.startRound();
-      this.moveShots();
+      this.index(); this.moveShots();
       return;
     }
     this.clock += DT;
@@ -194,11 +197,12 @@ export class Game {
       const k = KINDS[b.kind], path = this.map.paths[b.path];
       b.was = b.dist;
       if (b.hurt > 0) b.hurt -= DT;
-      if (b.push > 0) { const m = Math.min(b.push, 420 * DT); b.push -= m; b.dist = Math.max(0, b.dist - m); }
-      else if (b.freeze > 0) b.freeze -= DT;
-      else if (b.stun > 0) b.stun -= DT;
+      if (b.push > 0) { const m = Math.min(b.push, 420 * DT); b.push -= m; b.dist = Math.max(0, b.dist - m); if (b.push <= 0) b.loose = LOOSE; }
+      else if (b.freeze > 0) { if ((b.freeze -= DT) <= 0) b.loose = LOOSE; }
+      else if (b.stun > 0) { if ((b.stun -= DT) <= 0) b.loose = LOOSE; }
       else {
-        let v = k.speed * this.rules.speed;
+        if (b.loose > 0) b.loose -= DT;
+        let v = k.speed * this.rules.speed * this.map.pace;
         const cold = !(k.resist & CHILL);
         if (b.slowFor > 0) { b.slowFor -= DT; if (cold) v *= 1 - b.slow * (k.boss ? 0.4 : 1); }
         if (cold) { let c = 0; for (const t of chills) { const f = k.boss ? t.own.aura.chillBoss : t.own.aura.chill; if (f > c && near(t, b, t.own.range)) c = f; } v *= 1 - c; }
@@ -246,7 +250,7 @@ export class Game {
       const k = KINDS[b.kind], d2 = (b.x - t.x) ** 2 + (b.y - t.y) ** 2, q = range + k.r;
       if (d2 > q * q || (a.dmg > 0 && !a.knock && (k.resist & a.type) === a.type) || (a.knock && k.boss && !a.shovesBoss)) continue;
       const left = this.map.paths[b.path].length - b.dist;
-      const s = t.aim === 'first' ? -left : t.aim === 'last' ? left : t.aim === 'close' ? -d2 : b.kind * 1e5 - left;
+      const s = a.mode === 'horn' ? b.kind * 1e5 - left : t.aim === 'first' ? -left : t.aim === 'last' ? left : t.aim === 'close' ? -d2 : b.kind * 1e5 - left;
       if (s > score && (lob || this.sees(t.x, t.y, b.x, b.y))) { score = s; best = b; }
     }
     return best;
@@ -276,7 +280,7 @@ export class Game {
       this.around(t.x, t.y, range, (b) => {
         if ((b.mist && !s.keen) || ((a.type === CHILL) && (KINDS[b.kind].resist & CHILL))) return;
         n++; const boss = KINDS[b.kind].boss;
-        if (a.freeze && !(KINDS[b.kind].resist & CHILL) && !boss) { b.freeze = Math.max(b.freeze, a.freeze); if (a.slowFor) { b.slow = a.slow; b.slowFor = a.slowFor; } }
+        if (a.freeze && !(KINDS[b.kind].resist & CHILL) && !boss) { if (!held(b)) b.freeze = a.freeze; if (a.slowFor) { b.slow = a.slow; b.slowFor = a.slowFor; } }
         if (a.dmg) this.harm(b, a.dmg, a.type, t, a.tough, this.nextId);
         if (a.burn && !b.dead) { b.burn = a.burn; b.burnFor = 3; }
         return n >= a.pierce;
@@ -289,7 +293,7 @@ export class Game {
     const b = this.pick(t, a, range);
     if (!b) return false;
     t.angle = Math.atan2(b.y - t.y, b.x - t.x);
-    if (a.mode === 'horn') { this.harm(b, a.dmg, a.type, t, a.tough, 0); if (!b.dead) b.stun = Math.max(b.stun, a.stun); this.emit({ t: 'blast', x: b.x, y: b.y, r: 16, look: 0 }); return true; }
+    if (a.mode === 'horn') { this.harm(b, a.dmg, a.type, t, a.tough, 0); if (!b.dead && !held(b)) b.stun = a.stun; this.emit({ t: 'blast', x: b.x, y: b.y, r: 16, look: 0 }); return true; }
     if (a.mode === 'snipe') { this.snipe(t, a, b); return true; }
     if (a.mode === 'ring') { const o = this.rng.next(); for (let i = 0; i < a.shots; i++) this.shoot(t, a, ((i + o) / a.shots) * Math.PI * 2, a.reach, false); return true; }
     if (a.mode === 'roll') {
@@ -329,7 +333,7 @@ export class Game {
     for (let i = 0; i <= a.skip && b; i++) {
       this.emit({ t: 'dart', x, y, tx: b.x, ty: b.y, look: a.look });
       x = b.x; y = b.y; hit.push(b.id);
-      if (a.stun) b.stun = Math.max(b.stun, a.stun);
+      if (a.stun && !held(b)) b.stun = a.stun;
       this.harm(b, a.dmg, a.type, t, a.tough, shot);
       let next: Balloon | null = null, gap = 120 * 120;
       if (i < a.skip) for (const o of this.balloons) { if (o.dead || (o.mist && !t.stats.keen) || o.from === shot || hit.includes(o.id)) continue; const d = (o.x - x) ** 2 + (o.y - y) ** 2; if (d < gap) { gap = d; next = o; } }
@@ -400,7 +404,7 @@ export class Game {
       if (s.mode === 'shot' && s.atk.radius) { this.burst(s, x, y); s.dead = true; return true; }
       s.hits.push(b.id);
       const boss = KINDS[b.kind].boss;
-      if (s.atk.knock && (!boss || s.atk.shovesBoss)) b.push = Math.max(b.push, boss ? 34 : s.atk.knock);
+      if (s.atk.knock && (!boss || s.atk.shovesBoss) && b.push <= 0 && b.loose <= 0) { b.push = (boss ? 34 : s.atk.knock) / (1 + b.shoved * 0.35); b.shoved++; }
       if (s.dmg) {
         const felt = this.harm(b, s.dmg, s.type, s.owner, s.atk.tough, s.id);
         // A shell stops a sharp shot dead.
@@ -415,7 +419,7 @@ export class Game {
     const a = s.atk; let n = 0;
     this.around(x, y, a.radius, (b) => {
       if ((b.mist && !s.keen) || b.from === s.id) return;
-      if (a.stun && !KINDS[b.kind].boss) b.stun = Math.max(b.stun, a.stun);
+      if (a.stun && !KINDS[b.kind].boss && !held(b)) b.stun = a.stun;
       this.harm(b, s.dmg, s.type, s.owner, a.tough, s.id);
       return ++n >= a.pierce;
     });
@@ -451,10 +455,11 @@ export class Game {
     let left = dmg + (KINDS[b.kind].tough ? tough : 0);
     for (;;) {
       const k = KINDS[b.kind];
+      if (by) by.pops += Math.min(b.hp, left);
       if (b.hp > left) { b.hp -= left; b.hurt = 0.1; if (k.hp > 1) this.emit({ t: 'hurt', x: b.x, y: b.y }); return true; }
       left -= b.hp;
       // Popped.
-      this.pops++; if (by) by.pops++;
+      this.pops++;
       this.emit({ t: 'pop', x: b.x, y: b.y, kind: b.kind, big: k.boss });
       if (b.kind < b.paid) this.pay(k.boss ? [60, 180, 220, 800][b.kind - MARROW] : 1, by);
       b.paid = Math.min(b.paid, b.kind); b.from = shot; b.grow = 0; b.burnFor = 0;
@@ -463,7 +468,7 @@ export class Game {
       if (k.tough) left = 0;
       for (let i = 1; i < k.inside.length; i++) {
         const gap = k.boss ? 16 : 9, c = this.makeBalloon(k.inside[i], b.path, Math.max(0, b.dist - i * gap));
-        Object.assign(c, { was: c.dist, mist: b.mist, sprout: b.sprout && c.kind <= PLUM, from: shot, freeze: b.freeze, slow: b.slow, slowFor: b.slowFor, stun: k.boss ? 0 : b.stun, paid: b.paid });
+        Object.assign(c, { was: c.dist, mist: b.mist, sprout: b.sprout && c.kind <= PLUM, from: shot, freeze: b.freeze, slow: b.slow, slowFor: b.slowFor, stun: k.boss ? 0 : b.stun, loose: b.loose, shoved: b.shoved, paid: b.paid });
         this.file(this.balloons.length - 1);
         if (left > 0) this.harm(c, left, type, by, 0, shot);
       }
@@ -560,6 +565,8 @@ export function statsFor(def: Defender, levels: readonly [number, number]): Stat
   return s;
 }
 const noBoost = () => ({ rate: 1, range: 1, dmg: 0, pierce: 0, keen: false, etch: false, thrift: 0, bounty: 0, chill: 0, chillBoss: 0 });
+const LOOSE = 1.1;
+const held = (b: Balloon): boolean => b.loose > 0 || b.freeze > 0 || b.stun > 0;
 const near = (a: { x: number; y: number }, b: { x: number; y: number }, r: number): boolean => (a.x - b.x) ** 2 + (a.y - b.y) ** 2 <= r * r;
 const col = (x: number): number => Math.max(0, Math.min(COLS - 1, Math.floor(x / CELL) + 2));
 const row = (y: number): number => Math.max(0, Math.min(ROWS - 1, Math.floor(y / CELL) + 2));

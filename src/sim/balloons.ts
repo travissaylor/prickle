@@ -24,13 +24,13 @@ export const KINDS: Kind[] = [
   k('frosted', 'Frosted', 88, [5, 5], 'Already frozen. Cold, honey and slowing do nothing to it.', { r: 14, resist: CHILL }),
   k('pod', 'Pea Pod', 66, [2, 2, 2, 2, 2, 2, 2, 2], 'Bursts into eight Lemons at once.', { hp: 4, r: 15 }),
   k('gourd', 'Gourd', 92, [7, 7], 'A tough rind that cracks before it breaks.', { hp: 12, r: 15.5, tough: true }),
-  k('marrow', 'The Marrow', 32, [12, 12, 12], 'A small airship with Gourds in its hold.', { hp: 200, r: 30, boss: true, tough: true }),
-  k('melon', 'The Melon', 24, [13, 13, 13], 'Slow, heavy, and full of Marrows.', { hp: 700, r: 40, boss: true, tough: true }),
-  k('aubergine', 'The Aubergine', 46, [12, 12, 12, 12, 12, 12], 'Its tailwind hurries every balloon around it.', { hp: 850, r: 33, boss: true, tough: true }),
+  k('marrow', 'The Marrow', 32, [7, 7, 7, 7], 'A small airship with four Candy Swirls in its hold.', { hp: 200, r: 30, boss: true, tough: true }),
+  k('melon', 'The Melon', 24, [13, 13, 13], 'Slow, heavy, and full of Marrows.', { hp: 600, r: 40, boss: true, tough: true }),
+  k('aubergine', 'The Aubergine', 46, [12, 12, 12, 12, 12, 12], 'Its tailwind hurries every balloon around it.', { hp: 700, r: 33, boss: true, tough: true }),
   k('moon', 'The Harvest Moon', 17, [14, 14, 14], 'The biggest thing in the sky. Three Melons are along for the ride.', { hp: 3200, r: 56, boss: true, tough: true }),
 ];
 /** Pops needed to clear a balloon and everything inside it. */
 export const TOTAL: number[] = [];
 KINDS.forEach((b, i) => { TOTAL[i] = b.hp + b.inside.reduce((s, c) => s + TOTAL[c], 0); });
 /** Lives lost when one gets through. */
-export const leak = (kind: number): number => (KINDS[kind].boss ? [40, 90, 70, 250][kind - MARROW] : kind <= 5 ? kind + 1 : kind === GOURD ? 14 : 9);
+export const leak = (kind: number): number => (KINDS[kind].boss ? [25, 60, 45, 200][kind - MARROW] : kind <= 5 ? kind + 1 : kind === GOURD ? 14 : 9);
