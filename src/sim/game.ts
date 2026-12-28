@@ -52,7 +52,7 @@ export type Event =
   | { t: 'win' | 'lose' };
 
 export interface Saved {
-  v: 1; map: string; level: Level; seed: number; rng: number; round: number; cash: number; lives: number; pops: number; free: boolean; nextId: number;
+  v: 1; map: string; level: Level; seed: number; rng: number; round: number; cash: number; lives: number; pops: number; free: boolean; nextId: number; owed: number;
   towers: { k: string; x: number; y: number; l: [number, number]; a: Aim; s: number; p: number; e: number; c: number; f: boolean; i: number }[];
   piles: { o: number; at: number; path: number; left: number; full: number; rounds: number }[];
 }
@@ -526,7 +526,7 @@ export class Game {
 
   save(): Saved {
     return {
-      v: 1, map: this.map.id, level: this.level, seed: this.seed, rng: this.rng.state, round: this.round, cash: this.cash, lives: this.lives, pops: this.pops, free: this.free, nextId: this.nextId,
+      v: 1, map: this.map.id, level: this.level, seed: this.seed, rng: this.rng.state, round: this.round, cash: this.cash, lives: this.lives, pops: this.pops, free: this.free, nextId: this.nextId, owed: this.owed,
       towers: this.towers.map((t) => ({ k: t.def.id, x: t.x, y: t.y, l: [...t.levels], a: t.aim, s: t.spent, p: t.pops, e: t.earned, c: Math.max(0, t.charge), f: t.fresh, i: t.id })),
       piles: this.piles.map((p) => ({ o: p.owner.id, at: p.dist, path: p.path, left: p.left, full: p.full, rounds: p.rounds })),
     };
@@ -534,7 +534,7 @@ export class Game {
   static load(s: Saved): Game {
     const g = new Game(s.map, s.level, s.seed);
     Object.assign(g, { round: s.round, cash: s.cash, lives: s.lives, pops: s.pops, free: s.free });
-    g.rng.state = s.rng;
+    g.rng.state = s.rng; g.owed = s.owed;
     for (const q of s.towers) {
       const kind = DEFENDERS.findIndex((d) => d.id === q.k); if (kind < 0) continue;
       const t = g.makeTower(kind, q.x, q.y);

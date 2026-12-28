@@ -28,7 +28,7 @@ async function start(): Promise<void> {
     resume: () => { const run = data.run; if (!run) return menus.title(); play.demo = false; menus.close(); play.start(run.map, run.level, run); sound.tune(tunes[play.game.map.theme]); document.body.classList.add('playing'); },
     unpause: () => { play.paused = false; menus.close(); },
     restart: () => begin(play.game.map.id, play.game.level),
-    freePlay: () => { play.game.keepGoing(); menus.close(); play.paused = false; },
+    freePlay: () => { play.game.keepGoing(); play.save(); menus.close(); play.paused = false; },
   });
   const pause = () => { if (play.demo || play.paused || play.game.over) return; play.cancelPlacing(); play.paused = true; menus.pause(play); };
 

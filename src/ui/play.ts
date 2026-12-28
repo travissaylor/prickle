@@ -51,7 +51,7 @@ export class Play {
     if (!run) { data.progress.games++; data.run = null; store(); }
     this.layout(); this.save();
   }
-  private save(): void { if (this.demo || this.game.over === 'lost') return; data.run = this.game.over === 'won' ? null : this.game.save(); store(); }
+  save(): void { if (this.demo || this.game.over === 'lost') return; data.run = this.game.over === 'won' ? null : this.game.save(); store(); }
 
   // ---- Layout ----
 

@@ -60,7 +60,7 @@ describe('sight, helpers and abilities', () => {
 describe('saving', () => {
   it('a saved garden carries on exactly as it would have', () => {
     const g = mixed(garden()); g.round = 24; for (let r = 0; r < 3; r++) play(g);
-    const s = JSON.parse(JSON.stringify(g.save())), a = Game.load(s), b = Game.load(s); a.loud = b.loud = false;
+    const s = JSON.parse(JSON.stringify(g.save())), a = Game.load(s), b = Game.load(s); a.loud = b.loud = false; expect(a.save()).toEqual(s);
     expect(a.round).toBe(g.round); expect(a.cash).toBe(g.cash); expect(a.lives).toBe(g.lives); expect(a.towers.map((t) => [t.def.id, t.x, t.y, t.levels, t.spent, t.pops, t.stats])).toEqual(g.towers.map((t) => [t.def.id, t.x, t.y, t.levels, t.spent, t.pops, t.stats]));
     play(a); play(b); expect(a.digest()).toBe(b.digest());
   });
