@@ -8,7 +8,8 @@ export const BOSSES: SheetName[] = ['marrow', 'melon', 'aubergine', 'moon'];
 export type Art = Record<SheetName, Sheet>;
 
 export async function loadArt(batch: Batch, progress: (part: number) => void): Promise<Art> {
-  const names = Object.keys(SHEETS) as SheetName[], out = {} as Art; let done = 0;
+  // The hero picture is for the title screen only, as a plain image.
+  const names = (Object.keys(SHEETS) as SheetName[]).filter((n) => n !== 'hero'), out = {} as Art; let done = 0;
   await Promise.all(names.map(async (n) => {
     const img = new Image(); img.src = `${import.meta.env.BASE_URL}art/${n}.webp`;
     await img.decode();

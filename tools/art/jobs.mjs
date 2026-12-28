@@ -26,5 +26,7 @@ export const MODELS = {
   beehive: defender({ span: 3.2, cy: 0.82 }),
   dandelion: defender({ span: 3.3, cy: 1.02 }),
   beetle: defender({ span: 3.5, cy: 0.72 }),
+  // One big hedgehog for the title screen, and the app icon.
+  hero: { glsl: 'hedgehog', w: 560, ss: 2, span: 2.75, cy: 0.86, cols: 1, ink: 5, inner: 1.6, jobs: [{ u: { uYaw: 0.3, uA: 0, uAtk: 1 } }] },
   balloon: { w: 112, h: 128, span: 2.3, cy: 1.02, pitch: 0.25, ink: 2.3, cols: 5, jobs: [...Array(13).keys(), 12, 12].map((uVar, i) => ({ u: { uVar, uYaw: 0.25, uA: i > 12 ? i - 12 : 0 } })) },
 };
