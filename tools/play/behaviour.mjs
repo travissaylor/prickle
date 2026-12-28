@@ -41,6 +41,12 @@ async function visits() {
   const cfg = await t.page.evaluate(() => [visualViewport.scale, scrollX, scrollY, document.scrollingElement.scrollTop]); check('nothing zoomed or scrolled', cfg.join() === '1,0,0,0', cfg.join());
   check('visits: no errors', !t.errors.filter((e) => !e.includes('ERR_INTERNET')).length, t.errors.join()); await t.context.close();
 }
+async function abilities() {
+  const t = await open(390, 844, all); await t.begin(); await t.page.evaluate(() => { const g = window.prickle.play.game; g.cash = 1e6; g.round = 30; const h = g.place(0, 246, 178), s = g.place(3, 262, 330); for (let i = 0; i < 4; i++) { g.upgrade(h, 0); g.upgrade(s, 0); g.upgrade(s, 1); } g.cash = 500; });
+  await t.tap('.go'); await t.wait(2500); const ids = await t.page.locator('.ability').evaluateAll((e) => e.map((x) => x.dataset.id)); check('abilities show up once earned', ids.length > 0, ids.join()); await t.shot('ability');
+  for (const id of ids) { await t.tap(`.ability[data-id=${id}]`); check(`a tap uses ${id}, and it recharges`, await t.page.evaluate((id) => window.prickle.play.game.towers.some((x) => x.own.ability === id && x.charge > 20), id)); }
+  await t.wait(400); await t.shot('ability-used'); check('abilities: no errors', !t.errors.length, t.errors.join()); await t.context.close();
+}
 async function screens() {
   const t = await open(390, 844, { ...all, met: [0, 1, 2, 3, 4, 5, 6, 8, 9, 13], medals: { kitchen: { easy: 1, medium: 1 } } });
   await t.tap('text=Field guide'); await t.wait(300); await t.shot('guide'); await t.tap('.tabs button:nth-child(2)'); await t.shot('guide2'); await t.tap('.def'); await t.wait(200); await t.shot('defender'); await t.tap('header .round-btn'); await t.tap('header .round-btn'); await t.tap('text=Settings'); await t.wait(200); await t.shot('settings');
@@ -50,5 +56,5 @@ async function screens() {
   await t.page.evaluate(() => { const g = window.prickle.play.game; g.round = 79; g.cash = 1e6; g.wave = () => [{ kind: 0, count: 1, gap: 1, at: 0, mist: false, sprout: false }]; g.place(0, 60, 150); }); await t.page.evaluate(() => { const g = window.prickle.play.game; g.lives = 60; }); await t.tap('.go'); await t.tap('.go'); await t.tap('.go'); await t.page.waitForSelector('.result', { timeout: 60000 }); await t.wait(900); await t.shot('won');
   await t.tap('text=Keep playing'); await t.wait(300); check('you can play on after winning', await t.page.evaluate(() => window.prickle.play.game.free && !window.prickle.play.game.over)); check('screens: no errors', !t.errors.length, t.errors.join()); await t.context.close();
 }
-await Promise.all([slips(390, 844, 'upright'), slips(375, 553, 'small'), slips(844, 390, 'sideways'), visits(), screens()].map((p) => p.catch((e) => check('ran to the end', false, e.message.split('\n')[0]))));
+await Promise.all([slips(390, 844, 'upright'), slips(375, 553, 'small'), slips(844, 390, 'sideways'), visits(), abilities(), screens()].map((p) => p.catch((e) => check('ran to the end', false, e.message.split('\n')[0]))));
 await browser.close(); console.log(`${results.filter(Boolean).length}/${results.length} passed`); process.exit(results.every(Boolean) ? 0 : 1);
