@@ -534,7 +534,7 @@ export class Game {
   static load(s: Saved): Game {
     const g = new Game(s.map, s.level, s.seed);
     Object.assign(g, { round: s.round, cash: s.cash, lives: s.lives, pops: s.pops, free: s.free });
-    g.rng.state = s.rng; g.owed = s.owed;
+    g.rng.state = s.rng; g.owed = s.owed ?? 0;
     for (const q of s.towers) {
       const kind = DEFENDERS.findIndex((d) => d.id === q.k); if (kind < 0) continue;
       const t = g.makeTower(kind, q.x, q.y);
