@@ -8,7 +8,10 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "bots": "vite-node tools/bots/run.ts --",
+    "power": "vite-node tools/bots/table.ts",
+    "value": "vite-node tools/bots/value.ts --"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

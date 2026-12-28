@@ -9,7 +9,7 @@ const args = process.argv.slice(2), preview = args.includes('--preview'), names 
 const here = new URL('.', import.meta.url), read = (f) => readFileSync(new URL(f, here), 'utf8');
 const SS = 3;
 mkdirSync(new URL('../../art-preview/', here), { recursive: true });
-mkdirSync(new URL('../../public/art/', here), { recursive: true });
+mkdirSync(new URL('../../src/art/', here), { recursive: true });
 
 // The game reads each sheet's grid from here.
 writeFileSync(new URL('../../src/render/sheets.json', here), JSON.stringify(Object.fromEntries(Object.entries(MODELS).map(([n, m]) => [n, { w: m.w, h: m.h ?? m.w, cols: m.cols, rows: Math.ceil(m.jobs.length / m.cols), span: m.span, base: +((m.cy ?? 0.7) * Math.cos(m.pitch ?? 0.6)).toFixed(3) }])), null, 1) + '\n');
@@ -75,8 +75,8 @@ const worker = async () => {
   }
   const cols = (preview && m.previewCols) || m.cols || Math.ceil(Math.sqrt(cells.length)), rows = Math.ceil(cells.length / cols);
   const sheet = sharp({ create: { width: cols * w, height: rows * h, channels: 4, background: preview ? '#8cc15a' : { r: 0, g: 0, b: 0, alpha: 0 } } }).composite(cells.map((input, i) => ({ input, left: (i % cols) * w, top: Math.floor(i / cols) * h })));
-  const out = preview ? `../../art-preview/${name}.png` : `../../public/art/${name}.webp`;
-  const buf = preview ? await sheet.png().toBuffer() : await sheet.webp({ quality: 86, alphaQuality: 90, effort: 6 }).toBuffer();
+  const out = preview ? `../../art-preview/${name}.png` : `../../src/art/${name}.webp`;
+  const buf = preview ? await sheet.png().toBuffer() : await sheet.webp({ quality: 80, alphaQuality: 86, effort: 6 }).toBuffer();
   writeFileSync(new URL(out, here), buf);
   console.log(name, `${cells.length} cells, ${cols * w}x${rows * h}, ${(buf.length / 1024) | 0} KB, compile ${compiled} ms, total ${Date.now() - t} ms`);
 }

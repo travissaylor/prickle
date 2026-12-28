@@ -178,7 +178,7 @@ export const DEFENDERS: Defender[] = [
     pathNames: ['Admiral', 'Coral'],
     paths: [[
       u('Deep Breath', 190, 'Reaches further, through one more balloon.', (s, a) => { s.range += 26; a.pierce += 1; }),
-      u('Bubble Shells', 520, 'Swaps spines for bubbles that burst. They crack shells, but moss soaks them up.', (_, a) => { a.radius = 24; a.type = BLAST; a.shots = 2; a.dmg += 1; a.pierce = 7; a.rate *= 1.15; a.look = 19; }),
+      u('Bubble Shells', 520, 'Swaps spines for bursting bubbles. Good on shells, not on moss.', (_, a) => { a.radius = 24; a.type = BLAST; a.shots = 2; a.dmg += 1; a.pierce = 7; a.rate *= 1.15; a.look = 19; }),
       u('Depth Nuts', 2400, 'Bigger bursts for 4 damage, and 8 more to tough targets.', (_, a) => { a.radius = 38; a.dmg += 2; a.tough = 8; a.pierce = 24; a.look = 20; }),
       u('Admiral', 9400, 'Four shells at a time, for 10 damage each.', (_, a) => { a.shots = 4; a.dmg += 6; a.tough = 22; a.rate *= 0.7; a.pierce = 40; }),
     ], [
@@ -202,7 +202,7 @@ export const DEFENDERS: Defender[] = [
       u('Honey Drizzle', 300, 'Stung balloons slow down by a third.', (_, a) => { a.slow = 0.35; a.slowFor = 2; }),
       u('Thick Honey', 540, 'Slows by half, for longer. Bees fly more often.', (_, a) => { a.slow = 0.5; a.slowFor = 3.5; a.rate *= 0.8; }),
       u('Queen’s Guard', 2550, 'Guards sting Gourds and airships for 12 extra damage.', (_, a) => { a.tough = 12; a.dmg += 1; a.rate *= 0.8; }),
-      u('Royal Hive', 10600, 'The queen joins in with three guards at a time: 45 extra damage to tough targets.', (_, a) => { a.tough = 45; a.shots = 3; a.dmg += 4; a.pierce += 4; a.spread = 0.8; }),
+      u('Royal Hive', 10600, 'Three royal guards at a time: 45 extra damage to tough targets.', (_, a) => { a.tough = 45; a.shots = 3; a.dmg += 4; a.pierce += 4; a.spread = 0.8; }),
     ]],
   },
   {

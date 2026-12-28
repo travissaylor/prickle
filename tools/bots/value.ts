@@ -19,5 +19,5 @@ if (process.argv[1]?.includes('vite-node')) {
   const [budget = '8000', only] = process.argv.slice(2).filter((a) => a !== '--'), names = Object.keys(WAVES), base = Object.values(WAVES).map((w) => gain(0, null, w));
   console.log('extra damage per 1,000 seeds, spending', budget, 'seeds'.padEnd(8), names.map((n) => n.padStart(8)).join(''), '  (garden alone', base.map((b) => b.toFixed(0)).join(' ') + ')');
   DEFENDERS.forEach((d, kind) => { if (d.id === 'squirrel' || (only && !only.split('+').includes(d.id))) return;
-    for (const to of [[0, 0], [1, 0], [0, 1], [2, 0], [0, 2], [2, 2], [3, 0], [0, 3], [3, 2], [2, 3], [4, 2], [2, 4]] as [number, number][]) { const v = Object.values(WAVES).map((w, i) => ((gain(+budget, { kind, to }, w) - base[i]) / last) * 1000); console.log(`${d.id} ${to.join('/')}`.padEnd(40), v.map((q) => q.toFixed(0).padStart(8)).join(''), ' sum', v.reduce((a, b) => a + b, 0).toFixed(0)); } });
+    for (const to of [[0, 0], [1, 0], [0, 1], [2, 0], [0, 2], [2, 2], [3, 0], [0, 3], [3, 2], [2, 3], [4, 2], [2, 4]] as [number, number][]) { const v = Object.values(WAVES).map((w, i) => ((gain(+budget, { kind, to }, w) - base[i]) / last) * 1000); console.log(`${d.id} ${to.join('/')}`.padEnd(40), v.map((q) => (last ? q.toFixed(0) : 'too dear').padStart(9)).join(''), ' sum', v.reduce((a, b) => a + b, 0).toFixed(0)); } });
 }

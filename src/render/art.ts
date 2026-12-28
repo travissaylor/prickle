@@ -2,6 +2,9 @@ import { DEFENDERS } from '../sim/defenders.ts';
 import type { Batch, Tex } from './gl.ts';
 import SHEETS from './sheets.json';
 
+const FILES = import.meta.glob<string>('../art/*.webp', { eager: true, query: '?url', import: 'default' });
+export const artUrl = (name: string): string => FILES[`../art/${name}.webp`];
+
 export type SheetName = keyof typeof SHEETS;
 export interface Sheet { img: HTMLImageElement; tex: Tex; w: number; h: number; cols: number; rows: number; span: number; base: number }
 export const BOSSES: SheetName[] = ['marrow', 'melon', 'aubergine', 'moon'];
@@ -10,8 +13,9 @@ export type Art = Record<SheetName, Sheet>;
 export async function loadArt(batch: Batch, progress: (part: number) => void): Promise<Art> {
   // The hero picture is for the title screen only, as a plain image.
   const names = (Object.keys(SHEETS) as SheetName[]).filter((n) => n !== 'hero'), out = {} as Art; let done = 0;
+  const hero = new Image(); hero.src = artUrl('hero'); void hero.decode().catch(() => {});
   await Promise.all(names.map(async (n) => {
-    const img = new Image(); img.src = `${import.meta.env.BASE_URL}art/${n}.webp`;
+    const img = new Image(); img.src = artUrl(n);
     await img.decode();
     out[n] = { ...SHEETS[n], img, tex: batch.texture(img, img.width, img.height) };
     progress(++done / names.length);

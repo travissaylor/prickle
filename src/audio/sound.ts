@@ -8,6 +8,7 @@ export class Sound {
 
   /** Call from any touch or key. Creates the audio, or wakes it after iOS puts it to sleep. */
   wake(): void {
+    if (typeof AudioContext === 'undefined') return;
     if (!this.ctx) {
       const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
       // Play alongside the player's own music and respect the silent switch.
@@ -64,6 +65,7 @@ export class Sound {
     s.connect(f).connect(g).connect(out); s.start(at, Math.random() * 0.5); s.stop(at + t + 0.02);
   }
   play(id: string): void {
+    if (this.ctx?.state !== 'running') return;
     const G = (gap: number) => this.gate(id, gap), notes = (ns: string[], step: number, len: number, vol: number, type: OscillatorType = 'triangle') => ns.forEach((n, i) => this.tone(hz(n), hz(n), len, vol, type, i * step));
     switch (id) {
       case 'click': if (G(0.03)) this.tone(760, 520, 0.05, 0.16, 'triangle'); break;
@@ -87,7 +89,7 @@ export class Sound {
       case 'crack': if (G(0.07)) this.hiss(1700, 4, 0.05, 0.22); break;
       case 'ability': if (G(0.2)) { notes(['d4', 'g4', 'd5', 'g5', 'd6'], 0.05, 0.5, 0.2, 'sawtooth'); this.hiss(500, 0.6, 0.7, 0.34, 'bandpass', 0, 4200); } break;
       case 'win': notes(['g4', 'b4', 'd5', 'g5', 'd5', 'g5', 'b5'], 0.14, 0.5, 0.24); notes(['g3', 'd4', 'g4'], 0.28, 0.9, 0.2, 'sine'); break;
-      case 'lose': if (this.ctx) notes(['e4', 'd4', 'c4', 'g3'], 0.24, 0.55, 0.24); break;
+      case 'lose': notes(['e4', 'd4', 'c4', 'g3'], 0.24, 0.55, 0.24); break;
       case 'unlock': notes(['c5', 'e5', 'g5', 'c6', 'e6'], 0.07, 0.45, 0.18); break;
     }
   }

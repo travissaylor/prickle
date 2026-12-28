@@ -38,6 +38,8 @@ export class Play {
     e.abilities = h('div', { class: 'abilities' }); e.toast = h('div', { class: 'toast', role: 'status' }); e.hint = h('div', { class: 'hint', hidden: true }); e.edge = h('div', { class: 'edge' });
     this.root = h('div', { class: 'play' }, e.edge, e.bar, e.abilities, e.hint, e.toast, e.dock);
     e.dock.addEventListener('pointerdown', (ev) => ev.stopPropagation());
+    // Safari sends the click of a tap to whatever is under the finger afterwards, so a panel that just opened must not take it.
+    for (const box of [e.panel, e.confirm]) box.addEventListener('click', (ev) => { if (ev.detail > 0 && performance.now() - this.openedAt < 320) { ev.stopPropagation(); ev.preventDefault(); } }, { capture: true });
     this.listen();
   }
 
@@ -141,7 +143,7 @@ export class Play {
     if (!t) { this.view.slideTo = 0; this.el.panel.hidden = true; this.el.tray.hidden = false; this.root.classList.remove('picked'); }
   }
   private buy(path: 0 | 1): void {
-    const t = this.selected; if (!t || performance.now() - this.openedAt < 260) return;
+    const t = this.selected; if (!t) return;
     if (!canStep(t.levels, path)) return this.sound.play('no');
     const cost = this.game.upgradeCost(t, path);
     if (this.game.upgrade(t, path)) { this.sound.play('upgrade'); this.save2(); } else { this.sound.play('no'); this.toast(`${num(cost - this.game.cash)} more seeds needed`); }
@@ -177,8 +179,8 @@ export class Play {
         const up = t.def.paths[p][t.levels[p]], open = canStep(t.levels, p), full = t.levels[p] >= 4;
         const pips = h('span', { class: 'pips' }, ...[0, 1, 2, 3].map((i) => h('i', { class: i < t.levels[p] ? 'on' : t.levels[1 - p] > 2 && i > 1 ? 'shut' : '' })));
         return h('button', { class: `card p${p} ${full ? 'full' : !open ? 'shut' : can[p] ? 'can' : 'dear'}`, 'data-path': `${p}`, onclick: () => this.buy(p) },
-          h('span', { class: 'top' }, h('b', {}, full ? 'Fully grown' : open ? up.name : 'Path closed'), pips), h('small', {}, full ? `${t.def.pathNames[p]} path complete.` : open ? up.note : `This one chose the ${t.def.pathNames[1 - p]} path.`),
-          !full && open && h('span', { class: 'cost' }, h('img', { src: cellUrl(this.art, 'icon', 0), alt: '' }), num(costs[p]), h('kbd', {}, p ? 'E' : 'Q')));
+          h('b', {}, full ? 'Fully grown' : open ? up.name : 'Path closed'), h('small', {}, full ? `${t.def.pathNames[p]} path complete.` : open ? up.note : `This one chose the ${t.def.pathNames[1 - p]} path.`),
+          h('span', { class: 'foot' }, !full && open && h('span', { class: 'cost' }, h('img', { src: cellUrl(this.art, 'icon', 0), alt: '' }), num(costs[p]), h('kbd', {}, p ? 'E' : 'Q')), pips));
       };
       const sellB = h('button', { class: `sell ${t.fresh ? 'undo' : ''}` }); let armed = 0;
       const label = () => { sellB.innerHTML = `<em>${t.fresh ? 'Undo' : 'Sell'}</em><b>+${num(this.game.sellValue(t))}</b>`; }; label();
@@ -257,7 +259,7 @@ export class Play {
     if (!g.ok) this.sound.play('no');
     this.adjust();
   }
-  private adjust(): void { this.mode = 'adjust'; this.root.classList.add('placing', 'adjusting'); this.el.confirm.hidden = false; this.el.tray.hidden = true; this.shown.confirm = ''; this.drawConfirm(); }
+  private adjust(): void { this.mode = 'adjust'; this.openedAt = performance.now(); this.root.classList.add('placing', 'adjusting'); this.el.confirm.hidden = false; this.el.tray.hidden = true; this.shown.confirm = ''; this.drawConfirm(); }
   private place(): void {
     const g = this.ghost!, t = this.game.place(g.kind, g.x, g.y); if (!t) { this.sound.play('no'); return; }
     this.sound.play('place'); if (navigator.vibrate && !data.settings.calm) navigator.vibrate(12);
@@ -329,7 +331,7 @@ export class Play {
     if (k === ' ') { if (!this.game.running) this.go(); return true; }
     if (k === 'enter' && this.mode === 'adjust') { if (this.ghost?.ok) this.place(); return true; }
     if (k === 'f') { if (this.game.running) this.go(); return true; }
-    if (k === 'q' || k === 'e') { this.openedAt = 0; this.buy(k === 'q' ? 0 : 1); return true; }
+    if (k === 'q' || k === 'e') { this.buy(k === 'q' ? 0 : 1); return true; }
     if (k === 't') { this.nextAim(); return true; }
     if (k === 'x' || k === 'backspace') { if (this.selected) this.armSell(); return true; }
     if (k === 'r') { const t = this.game.towers.find((q) => this.game.ready(q)); if (t) this.use(t.own.ability!); return true; }

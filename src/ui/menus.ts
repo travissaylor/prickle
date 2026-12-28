@@ -2,7 +2,7 @@ import { BLAST, CHILL, KINDS, MARROW, SHARP, STING } from '../sim/balloons.ts';
 import { DEFENDERS } from '../sim/defenders.ts';
 import { LEVELS, type Level } from '../sim/game.ts';
 import { H, MAPS, W, type GardenMap } from '../sim/maps.ts';
-import { BOSSES, cellUrl, defenderCell, portrait, type Art, type SheetName } from '../render/art.ts';
+import { BOSSES, artUrl, cellUrl, defenderCell, portrait, type Art, type SheetName } from '../render/art.ts';
 import { paintGround } from '../render/ground.ts';
 import type { Sound } from '../audio/sound.ts';
 import { data, defenderOpen, mapOpen, store, wipe, won } from '../store.ts';
@@ -25,7 +25,7 @@ export class Menus {
   title(): void {
     this.sound.tune('menu'); const run = data.run, m = run && MAPS.find((q) => q.id === run.map);
     this.show('title',
-      h('div', { class: 'logo' }, h('img', { class: 'hero', src: `${import.meta.env.BASE_URL}art/hero.webp`, alt: '' }), h('h1', { 'aria-label': 'Prickle' }, ...[...'Prickle'].map((c, i) => h('span', { style: `--i:${i}` }, c))), h('p', {}, 'A balloon-popping garden defense')),
+      h('div', { class: 'logo' }, h('img', { class: 'hero', src: artUrl('hero'), alt: '' }), h('h1', { 'aria-label': 'Prickle' }, ...[...'Prickle'].map((c, i) => h('span', { style: `--i:${i}` }, c))), h('p', {}, 'A balloon-popping garden defense')),
       h('nav', {},
         run && m && h('button', { class: 'big go-green', onclick: this.hooks.resume }, 'Continue', h('small', {}, `${m.name}, round ${Math.max(1, run.round + 1)}, ${LEVELS[run.level].name}`)),
         h('button', { class: `big ${run ? 'sun' : 'go-green'}`, onclick: () => this.maps() }, run ? 'New game' : 'Play'),

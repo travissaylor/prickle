@@ -80,9 +80,13 @@ export function paintGround(map: GardenMap, props: Sheet, v: GroundView): HTMLCa
   }
 
   // The path: a cut edge, a border, then packed earth with wear and pebbles.
-  const line = (w: number, col: string | CanvasPattern, a = 1, dy = 0) => { g.save(); g.translate(0, dy); g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = w; for (const r of roads) g.stroke(r); g.restore(); };
+  const line = (w: number, col: string, a = 1, dy = 0) => { g.save(); g.translate(0, dy); g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = w; for (const r of roads) g.stroke(r); g.restore(); };
   line(ROAD * 2 + 15, L.shade, 0.55, 2); line(ROAD * 2 + 9, L.lip); line(ROAD * 2 + 5, L.edge); line(ROAD * 2 + 2, L.road[1]); line(ROAD * 2 - 6, L.road[0], 0.55, 1); line(ROAD * 2 - 15, L.road[0], 0.75, 1);
-  line(ROAD * 2, pat(130), 0.42); line(ROAD * 2, pat(38), 0.3);
+  // Texture is filled on its own canvas and cut to the road, because Safari ignores the opacity of a line drawn with a pattern.
+  const dirt = document.createElement('canvas'); dirt.width = g.canvas.width; dirt.height = g.canvas.height; const e = dirt.getContext('2d')!; e.setTransform(v.scale, 0, 0, v.scale, v.ox, v.oy);
+  for (const [size, a] of [[130, 0.42], [38, 0.3]]) { e.globalAlpha = a; e.fillStyle = pat(size); e.fillRect(x0, y0, x1 - x0, y1 - y0); }
+  e.globalAlpha = 1; e.globalCompositeOperation = 'destination-in'; e.lineWidth = ROAD * 2; e.lineJoin = e.lineCap = 'round'; const both = new Path2D(); for (const r of roads) both.addPath(r); e.stroke(both);
+  g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(dirt, 0, 0); g.restore(); dirt.width = dirt.height = 0;
   g.save(); g.globalAlpha = 0.28; g.strokeStyle = L.edge; g.lineWidth = 2; g.setLineDash([14, 22, 5, 30]); for (const p of map.paths) for (const off of [-7.5, 7]) { g.beginPath(); for (let i = 3; i < p.xs.length - 3; i += 4) { const dx = p.xs[i + 3] - p.xs[i - 3], dy = p.ys[i + 3] - p.ys[i - 3], l = Math.hypot(dx, dy) || 1; g.lineTo(...at(p.xs[i] - (dy / l) * off, p.ys[i] + (dx / l) * off)); } g.stroke(); } g.restore();
   for (const p of map.paths) for (let d = 0; d < p.length; d += 7) {
     const a = rng.range(0, 6.28), r = Math.sqrt(rng.next()) * (ROAD - 3), [x, y] = at(p.x(d) + Math.cos(a) * r, p.y(d) + Math.sin(a) * r), s = rng.range(0.9, 2.5);
