@@ -1,0 +1,22 @@
+{
+  "name": "prickle",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "An original balloon-popping tower defense game for the browser, made for phones first.",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "playwright": "^1.66.1",
+    "sharp": "^0.35.6",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-node": "^6.0.0",
+    "vitest": "^5.1.2"
+  }
+}

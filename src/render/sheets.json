@@ -1,0 +1,162 @@
+{
+ "marrow": {
+  "w": 200,
+  "h": 200,
+  "cols": 5,
+  "rows": 4,
+  "span": 3.1,
+  "base": 0.702
+ },
+ "melon": {
+  "w": 240,
+  "h": 240,
+  "cols": 5,
+  "rows": 4,
+  "span": 3.1,
+  "base": 0.702
+ },
+ "aubergine": {
+  "w": 224,
+  "h": 224,
+  "cols": 5,
+  "rows": 4,
+  "span": 3.1,
+  "base": 0.702
+ },
+ "moon": {
+  "w": 336,
+  "h": 336,
+  "cols": 5,
+  "rows": 4,
+  "span": 3.1,
+  "base": 0.702
+ },
+ "prop": {
+  "w": 176,
+  "h": 176,
+  "cols": 7,
+  "rows": 4,
+  "span": 2.9,
+  "base": 0.66
+ },
+ "shot": {
+  "w": 64,
+  "h": 64,
+  "cols": 6,
+  "rows": 4,
+  "span": 3.1,
+  "base": 0
+ },
+ "icon": {
+  "w": 128,
+  "h": 128,
+  "cols": 4,
+  "rows": 2,
+  "span": 2.4,
+  "base": 0
+ },
+ "hedgehog": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3.4,
+  "base": 0.71
+ },
+ "cactus": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 2.9,
+  "base": 0.726
+ },
+ "chestnut": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3.3,
+  "base": 0.693
+ },
+ "snowdrop": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 2.9,
+  "base": 0.825
+ },
+ "mantis": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3.4,
+  "base": 0.66
+ },
+ "mole": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3.2,
+  "base": 0.594
+ },
+ "squirrel": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3,
+  "base": 0.759
+ },
+ "toadstool": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3.2,
+  "base": 0.759
+ },
+ "pufferfish": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3.2,
+  "base": 0.594
+ },
+ "beehive": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3.2,
+  "base": 0.677
+ },
+ "dandelion": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3.3,
+  "base": 0.842
+ },
+ "beetle": {
+  "w": 160,
+  "h": 160,
+  "cols": 6,
+  "rows": 9,
+  "span": 3.5,
+  "base": 0.594
+ },
+ "balloon": {
+  "w": 112,
+  "h": 128,
+  "cols": 5,
+  "rows": 3,
+  "span": 2.3,
+  "base": 0.988
+ }
+}
