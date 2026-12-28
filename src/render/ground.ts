@@ -11,6 +11,7 @@ const LOOKS: Record<Theme, Look> = {
   winter: { grass: ['#e6f1fa', '#d5e5f3', '#f4faff'], blade: ['#b9d0e6', '#ffffff', '#c6d9ea'], lip: '#9db9d6', edge: '#8fa3bd', road: ['#c3cfe0', '#adbdd3'], pebble: ['#eef5fc', '#8b9db8', '#a2b2ca'], stone: '#ffffff', water: ['#a9e4f8', '#6fbfe6', '#f0fcff'], bank: '#f4faff', shade: 'rgba(52,84,136,.28)', glow: 'rgba(255,255,255,.4)', edgeProps: [5, 5, 7, 10, 5], stripes: 0, petals: ['#fff', '#d8ecff'], dots: 90 },
   night: { grass: ['#3f5f8c', '#36537f', '#4b6e9b'], blade: ['#2a4470', '#6d95bf', '#335282'], lip: '#22365c', edge: '#4a4468', road: ['#8d86ae', '#766f99'], pebble: ['#b9b2d8', '#575078', '#6d668f'], stone: '#a9a4c8', water: ['#4b8fd0', '#2a5aa0', '#b0e0ff'], bank: '#7c78a4', shade: 'rgba(12,16,48,.45)', glow: 'rgba(170,200,255,.22)', edgeProps: [4, 11, 24, 4, 11], stripes: 0, petals: ['#c9b4ff', '#9fe8ff', '#fff'], dots: 50 },
 };
+export const grassOf = (t: Theme): string => LOOKS[t].grass[0];
 export const isDark = (t: Theme): boolean => t === 'night';
 
 let grain: HTMLCanvasElement | null = null;

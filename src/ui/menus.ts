@@ -18,6 +18,8 @@ export class Menus {
   constructor(private art: Art, private sound: Sound, private hooks: MenuHooks) { this.root.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('button,a')) sound.play('click'); }); }
   private show(kind: string, ...kids: (Node | string | null | false)[]): HTMLElement { const s = h('div', { class: `screen ${kind}` }, ...kids); this.root.replaceChildren(s); return s; }
   close(): void { this.root.replaceChildren(); }
+  /** Whether a plain paper page covers the garden. */
+  get paper(): boolean { return !!this.root.querySelector('.list'); }
   get open(): boolean { return this.root.childElementCount > 0; }
   private icon(n: number, c = ''): HTMLElement { return h('img', { src: cellUrl(this.art, 'icon', n), class: c, alt: '' }); }
   private head(title: string, back: () => void): HTMLElement { return h('header', {}, h('button', { class: 'round-btn', 'aria-label': 'Back', html: ICON.back, onclick: back }), h('h1', {}, title)); }

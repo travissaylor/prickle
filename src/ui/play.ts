@@ -17,7 +17,7 @@ export class Play {
   game!: Game; selected: Tower | null = null; hover: Tower | null = null; paused = false; speed = 0; demo = false;
   private acc = 0; private ghost: Ghost | null = null; private mode: 'none' | 'drag' | 'adjust' = 'none'; private grab: { id: number; x: number; y: number; gx: number; gy: number; moved: boolean } | null = null;
   private trail: { t: number; x: number; y: number }[] = []; private shown: Record<string, string> = {}; private panelKey = ''; private abilityKey = ''; private toastTimer = 0; private openedAt = 0;
-  readonly root: HTMLElement; private el: Record<string, HTMLElement> = {}; private tray: HTMLButtonElement[] = []; private coach: Coach | null = null;
+  readonly root: HTMLElement; private el: Record<string, HTMLElement> = {}; private tray: HTMLButtonElement[] = []; private coach: Coach | null = null; private glide = 0;
   upright = true; private wide = false; private lastHurt = 0;
 
   constructor(readonly view: View, readonly art: Art, readonly sound: Sound, readonly hooks: PlayHooks) {
@@ -222,11 +222,17 @@ export class Play {
   }
   private pickDown(ev: PointerEvent, kind: number): void {
     if (this.paused || this.game.over || ev.button) return;
-    const b = this.tray[kind], x0 = ev.clientX, y0 = ev.clientY, touch = ev.pointerType !== 'mouse'; let live = false;
+    const b = this.tray[kind], x0 = ev.clientX, y0 = ev.clientY, touch = ev.pointerType !== 'mouse', tray = this.el.tray, from = tray.scrollLeft, over = tray.getBoundingClientRect().top; let live = false, sliding = false, speed = 0, last = { x: x0, t: ev.timeStamp };
+    cancelAnimationFrame(this.glide);
     const move = (e: PointerEvent) => {
       if (e.pointerId !== ev.pointerId) return;
       if (!live) {
-        const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.hypot(dx, dy) < 9) return;
+        const dx = e.clientX - x0, dy = e.clientY - y0; if (Math.hypot(dx, dy) < 9 && !sliding) return;
+        // A sideways swipe slides the tray, until the finger leaves it for the garden. iOS would take slanted drags for swipes too, so the browser is not asked to scroll.
+        if (touch && tray.scrollWidth > tray.clientWidth + 2 && e.clientY > over - 6 && (sliding || Math.abs(dx) > Math.abs(dy) * 1.3)) {
+          sliding = true; tray.scrollLeft = from - dx; const dt = Math.max(1, e.timeStamp - last.t); speed = speed * 0.4 + ((last.x - e.clientX) / dt) * 0.6; last = { x: e.clientX, t: e.timeStamp }; return;
+        }
+        sliding = false;
         if (this.refuse(kind)) return end();
         live = true; this.select(null); this.mode = 'drag'; this.ghost = { kind, x: -99, y: -99, ok: false }; this.trail = []; b.classList.add('held'); this.root.classList.add('placing');
       }
@@ -234,16 +240,18 @@ export class Play {
     };
     const up = (e: PointerEvent) => {
       if (e.pointerId !== ev.pointerId) return; end();
+      if (sliding) { if (e.timeStamp - last.t < 80) this.coast(speed * 16); return; }
       if (!live) return this.tapPick(kind);
       // Lifting a finger smears the last few points, so go back to where it rested.
-      const rest = touch ? [...this.trail].reverse().find((q) => e.timeStamp - q.t > 55) : null, last = this.trail.at(-1);
-      if (rest && last && Math.hypot(rest.x - last.x, rest.y - last.y) < 16) this.aimGhost(rest.x, rest.y);
+      const rest = touch ? [...this.trail].reverse().find((q) => e.timeStamp - q.t > 55) : null, end2 = this.trail.at(-1);
+      if (rest && end2 && Math.hypot(rest.x - end2.x, rest.y - end2.y) < 16) this.aimGhost(rest.x, rest.y);
       this.drop();
     };
     const cancel = (e: PointerEvent) => { if (e.pointerId === ev.pointerId) { end(); if (live) this.cancelPlacing(); } };
     const end = () => { b.classList.remove('held'); removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', cancel); };
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', cancel);
   }
+  private coast(v: number): void { this.el.tray.scrollLeft += v; if (Math.abs(v) > 0.4) this.glide = requestAnimationFrame(() => this.coast(v * 0.94)); }
   /** Where a held defender sits: above the finger, and beside it near the bottom edge, never under it. */
   private reachPoint(x: number, y: number, touch: boolean): { x: number; y: number } {
     if (!touch) return { x, y };

@@ -2,6 +2,7 @@ import './ui/style.css';
 import { Sound } from './audio/sound.ts';
 import { loadArt } from './render/art.ts';
 import { Batch } from './render/gl.ts';
+import { grassOf } from './render/ground.ts';
 import { View } from './render/view.ts';
 import { byId } from './sim/defenders.ts';
 import { Game, type Level } from './sim/game.ts';
@@ -42,13 +43,17 @@ async function start(): Promise<void> {
   $('app').append(play.root, menus.root);
   demo(); menus.title(); document.body.classList.add('loaded');
 
+  // The status bar on a phone takes the colour of whatever is under it.
+  const edge = $('edge'), tint = document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!; let shade = '';
+  const match = () => { const c = menus.paper ? '#fff7e4' : grassOf(play.game.map.theme); if (c !== shade) { shade = c; edge.style.backgroundColor = document.body.style.backgroundColor = tint.content = c; } };
+
   let last = performance.now();
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
     if (document.hidden) return;
     if (play.demo) { const g = play.game; g.lives = 1e6; if (g.round > 14) g.round = 8; }
-    play.frame(dt); sound.tick();
+    play.frame(dt); sound.tick(); match();
   };
   requestAnimationFrame(loop);
 
@@ -66,7 +71,7 @@ async function start(): Promise<void> {
   // Safari zooms on pinch and double tap whatever the viewport tag says.
   for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
   document.addEventListener('contextmenu', (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
-  document.addEventListener('touchmove', (e) => { if (!(e.target as HTMLElement).closest?.('.scroll, .list, .tray, input')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (!(e.target as HTMLElement).closest?.('.scroll, .list, input')) e.preventDefault(); }, { passive: false });
   if (location.hash === '#debug') Object.assign(window, { prickle: { play, menus, sound, view, data } });
 }
 

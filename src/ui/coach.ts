@@ -4,7 +4,7 @@ import { h } from './dom.ts';
 
 /** Teaches the first game by doing: place, start, upgrade. Each step waits for the player to do it. */
 export class Coach {
-  private step = -1; private box = h('div', { class: 'coach' }); private hand = h('div', { class: 'hand', html: '<svg viewBox="0 0 48 60"><path d="M17 4c4 0 6 3 6 6v16l14 4c5 1.500 7 5 6.300 9l-2 12c-.6 3-3 5-6 5h-15c-3 0-5-1.500-6.500-4l-8.500-15c-2-3.500 2-7 5-4.500l1 .800v-23.300c0-3 2-6 5.700-6z" fill="#fff" stroke="#2b1a28" stroke-width="3.500" stroke-linejoin="round"/></svg>' });
+  private step = -1; private box = h('div', { class: 'coach' }); private hand = h('div', { class: 'hand', html: '<svg viewBox="0 0 48 64"><path d="M17 8c4 0 6 3 6 6v16l14 4c5 1.5 7 5 6.3 9l-2 12c-.6 3-3 5-6 5h-15c-3 0-5-1.5-6.5-4l-8.5-15c-2-3.5 2-7 5-4.5l1 .8v-23.3c0-3 2-6 5.7-6z" fill="#0004" stroke="#0004" stroke-width="3.5"/><path d="M17 4c4 0 6 3 6 6v16l14 4c5 1.500 7 5 6.300 9l-2 12c-.6 3-3 5-6 5h-15c-3 0-5-1.500-6.500-4l-8.500-15c-2-3.500 2-7 5-4.500l1 .800v-23.300c0-3 2-6 5.700-6z" fill="#fff" stroke="#2b1a28" stroke-width="3.500" stroke-linejoin="round"/></svg>' });
   private until = 0; private spot: { x: number; y: number };
   constructor(private play: Play, root: HTMLElement) { root.append(this.box, this.hand); this.spot = play.suggest(0); }
   stop(): void { this.box.remove(); this.hand.remove(); this.mark(null); }

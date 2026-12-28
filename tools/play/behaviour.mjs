@@ -28,6 +28,11 @@ async function slips(w, h, name) {
   if (!(await t.page.locator('.panel').isVisible())) { await t.page.touchscreen.tap(...s); await t.wait(400); }
   await t.shot(`${name}-panel`); await t.tap('.card[data-path="0"]'); g = await t.game(); check(`${name}: one tap buys one upgrade`, g.spent - (cash - c) > 0 && (await t.page.evaluate(() => window.prickle.play.game.towers[0].levels.join())) === '1,0');
   await t.page.evaluate(() => { window.prickle.play.game.towers[0].fresh = false; }); await t.wait(60); await t.tap('.sell'); check(`${name}: selling asks first`, (await t.game()).towers === 1); await t.tap('.sell'); check(`${name}: and then sells`, (await t.game()).towers === 0);
+  if (name !== 'sideways') {
+    const slid = () => t.page.evaluate(() => document.querySelector('.tray').scrollLeft), wide = await t.page.evaluate(() => { const e = document.querySelector('.tray'); return e.scrollWidth > e.clientWidth + 2; }), a = await t.box('.pick[data-id=snowdrop]');
+    if (wide) { await t.drag(a, [a[0] - 130, a[1] + 6], 0); await t.wait(500); check(`${name}: a sideways swipe slides the tray`, (await slid()) > 100 && (await t.game()).towers === 0, `${await slid()}`); await t.page.evaluate(() => { document.querySelector('.tray').scrollLeft = 0; }); }
+    const p = await t.at(246, 178); await t.send('touchStart', hog); for (const x of [15, 35, 60]) { await t.send('touchMove', [hog[0] + x, hog[1] - x / 10]); await t.wait(16); } await t.drag([hog[0] + 60, hog[1] - 6], [p[0], p[1] + 74]); check(`${name}: a drag that starts sideways still places one`, (await t.game()).towers === 1);
+  }
   check(`${name}: no errors`, !t.errors.length, t.errors.join()); await t.context.close();
 }
 async function visits() {
