@@ -41,7 +41,7 @@ async function start(): Promise<void> {
     g.auto = true; play.layout(); g.startRound(); for (let i = 0; i < 260; i++) { g.step(); g.events.length = 0; }
   };
   $('app').append(play.root, menus.root);
-  demo(); menus.title(); document.body.classList.add('loaded');
+  demo(); menus.title(); document.body.classList.add('loaded'); setTimeout(() => sound.build(), 0);
 
   // The status bar on a phone takes the colour of whatever is under it.
   const edge = $('edge'), tint = document.querySelector<HTMLMetaElement>('meta[name=theme-color]')!; let shade = '';

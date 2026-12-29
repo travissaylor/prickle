@@ -36,7 +36,7 @@ async function slips(w, h, name) {
   check(`${name}: no errors`, !t.errors.length, t.errors.join()); await t.context.close();
 }
 async function visits() {
-  const t = await open(390, 844, all); await t.begin(); const mid = await t.at(246, 178), hog = await t.box('.pick[data-id=hedgehog]'); await t.drag(hog, [mid[0], mid[1] + 74]);
+  const t = await open(390, 844, all), sound = () => t.page.evaluate(() => window.prickle.sound.state); await t.wait(400); const before = await sound(); await t.begin(); await t.wait(200); check('silent until the first touch, then sound', before === 'suspended' && (await sound()) === 'running', `${before}, ${await sound()}`); const mid = await t.at(246, 178), hog = await t.box('.pick[data-id=hedgehog]'); await t.drag(hog, [mid[0], mid[1] + 74]);
   await t.page.evaluate(() => navigator.serviceWorker.ready); for (let i = 0; i < 40 && !(await t.page.evaluate(async () => (await caches.keys()).length > 0 && (await (await caches.open((await caches.keys())[0])).keys()).length > 25)); i++) await t.wait(250);
   await t.tap('.go'); await t.wait(300); await t.tap('.go'); await t.tap('.go'); for (let i = 0; i < 100 && (await t.game()).running; i++) await t.wait(250); const was = await t.game(); check('a round can be finished', was.round === 1 && !was.running);
   await t.page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }); check('it pauses when hidden', (await t.game()).paused && (await t.page.locator('text=Paused').isVisible()));

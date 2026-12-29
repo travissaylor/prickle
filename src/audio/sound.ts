@@ -4,27 +4,29 @@ import { SONGS, hz, type Song } from './songs.ts';
 export class Sound {
   private ctx: AudioContext | null = null; private fxOut!: GainNode; private songOut!: GainNode; private noise!: AudioBuffer; private pops: AudioBuffer[] = [];
   private fxLevel = 0.8; private songLevel = 0.5; private last = new Map<string, number>(); private crowd = 0; private crowdAt = 0;
-  private song: Song | null = null; private bar = 0; private barAt = 0; private quiet = false;
+  private song: Song | null = null; private bar = 0; private barAt = 0; private quiet = false; private touched = false;
 
-  /** Call from any touch or key. Creates the audio, or wakes it after iOS puts it to sleep. */
+  /** Builds everything while the game loads. Doing it in the first touch would hold that touch up, and iOS drops a tap that takes too long. */
+  build(): void {
+    if (typeof AudioContext === 'undefined' || this.ctx) return;
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    // Play alongside the player's own music and respect the silent switch.
+    if (session) try { session.type = 'ambient'; } catch { /* older iOS */ }
+    const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }));
+    const squash = ctx.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 8; squash.attack.value = 0.002; squash.release.value = 0.12; squash.connect(ctx.destination);
+    this.fxOut = ctx.createGain(); this.fxOut.connect(squash); this.songOut = ctx.createGain(); this.songOut.connect(squash); this.levels(this.fxLevel, this.songLevel);
+    this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    for (let v = 0; v < 6; v++) this.pops.push(this.makePop(v));
+    this.barAt = ctx.currentTime + 0.1; void ctx.suspend().catch(() => {});
+  }
+  /** Call from any touch or key. Starts the audio, or wakes it after iOS puts it to sleep. */
   wake(): void {
-    if (typeof AudioContext === 'undefined') return;
-    if (!this.ctx) {
-      const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-      // Play alongside the player's own music and respect the silent switch.
-      if (session) try { session.type = 'ambient'; } catch { /* older iOS */ }
-      const ctx = (this.ctx = new AudioContext({ latencyHint: 'interactive' }));
-      const squash = ctx.createDynamicsCompressor(); squash.threshold.value = -16; squash.ratio.value = 8; squash.attack.value = 0.002; squash.release.value = 0.12; squash.connect(ctx.destination);
-      this.fxOut = ctx.createGain(); this.fxOut.connect(squash); this.songOut = ctx.createGain(); this.songOut.connect(squash); this.levels(this.fxLevel, this.songLevel);
-      this.noise = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-      for (let v = 0; v < 6; v++) this.pops.push(this.makePop(v));
-      this.barAt = ctx.currentTime + 0.1;
-    }
+    this.build(); if (!this.ctx) return; this.touched = true;
     if (this.ctx.state !== 'running' && !this.quiet) void this.ctx.resume().catch(() => {});
   }
   get state(): string { return this.ctx?.state ?? 'none'; }
   /** Silence while the page is hidden. */
-  sleep(on: boolean): void { this.quiet = on; if (!this.ctx) return; if (on) void this.ctx.suspend(); else void this.ctx.resume().catch(() => {}); }
+  sleep(on: boolean): void { this.quiet = on; if (!this.ctx) return; if (on) void this.ctx.suspend(); else if (this.touched) void this.ctx.resume().catch(() => {}); }
   levels(fx: number, song: number): void {
     this.fxLevel = fx; this.songLevel = song;
     if (this.ctx) { this.fxOut.gain.setTargetAtTime(fx * fx * 1.1, this.ctx.currentTime, 0.03); this.songOut.gain.setTargetAtTime(song * song * 0.6, this.ctx.currentTime, 0.05); }
