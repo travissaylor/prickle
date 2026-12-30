@@ -35,7 +35,7 @@ async function start(): Promise<void> {
 
   /** The title screen shows a small garden playing by itself. */
   const demo = () => {
-    play.demo = true; play.paused = false; play.game = new Game('kitchen', 'easy', 7); play.selected = null; view.forget();
+    play.demo = true; play.show(new Game('kitchen', 'easy', 7));
     const g = play.game; g.cash = 1e6; g.lives = 1e6; g.round = 5;
     for (const [id, x, y, a, b] of [['hedgehog', 246, 180, 3, 1], ['cactus', 116, 200, 0, 2], ['chestnut', 330, 182, 1, 0], ['snowdrop', 262, 330, 1, 0], ['beehive', 392, 312, 0, 1], ['toadstool', 420, 140, 0, 0], ['dandelion', 560, 330, 0, 1], ['hedgehog', 500, 330, 0, 3]] as const) { const t = g.place(byId(id), x, y); if (t) { for (let i = 0; i < a; i++) g.upgrade(t, 0); for (let i = 0; i < b; i++) g.upgrade(t, 1); } }
     g.auto = true; play.layout(); g.startRound(); for (let i = 0; i < 260; i++) { g.step(); g.events.length = 0; }
@@ -71,7 +71,7 @@ async function start(): Promise<void> {
   // Safari zooms on pinch and double tap whatever the viewport tag says.
   for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
   document.addEventListener('contextmenu', (e) => { if (!(e.target instanceof HTMLInputElement)) e.preventDefault(); });
-  document.addEventListener('touchmove', (e) => { if (!(e.target as HTMLElement).closest?.('.scroll, .list, input')) e.preventDefault(); }, { passive: false });
+  document.addEventListener('touchmove', (e) => { if (!(e.target as HTMLElement).closest?.('.scroll, .list, .card-screen, input')) e.preventDefault(); }, { passive: false });
   if (location.hash === '#debug') Object.assign(window, { prickle: { play, menus, sound, view, data } });
 }
 

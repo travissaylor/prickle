@@ -2,7 +2,7 @@ import { KINDS } from '../sim/balloons.ts';
 import { ABILITIES, DEFENDERS } from '../sim/defenders.ts';
 import { AIMS, DT, Game, LEVELS, type Event, type Level, type Saved, type Tower } from '../sim/game.ts';
 import { HINTS } from '../sim/rounds.ts';
-import { depthOf, parseTrail, starsLeft, twistNote, twistsOf } from '../sim/trail.ts';
+import { depthOf, starsLeft, stopOf, twistNote, twistsOf } from '../sim/trail.ts';
 import { cellUrl, portrait, type Art } from '../render/art.ts';
 import type { Ghost, View } from '../render/view.ts';
 import type { Sound } from '../audio/sound.ts';
@@ -46,14 +46,15 @@ export class Play {
   }
 
   start(map: string, level: Level, run?: Saved): void {
-    this.game = run ? Game.load(run) : new Game(map, level, (Math.random() * 2 ** 31) | 0, data.progress.boons);
-    this.game.auto = data.settings.auto; this.paused = false; this.speed = 0; this.acc = 0; this.selected = this.hover = null; this.shown = {}; this.panelKey = this.abilityKey = '';
-    this.cancelPlacing(); this.view.forget(); this.el.hint.hidden = true; this.el.toast.classList.remove('on');
+    this.show(run ? Game.load(run) : new Game(map, level, (Math.random() * 2 ** 31) | 0, data.progress.boons));
+    this.game.auto = data.settings.auto; this.speed = 0; this.acc = 0; this.shown = {}; this.abilityKey = ''; this.el.hint.hidden = true; this.el.toast.classList.remove('on');
     this.coach?.stop(); this.coach = !run && !data.progress.taught ? new Coach(this, this.root) : null;
     if (!run) { data.progress.games++; data.run = null; store(); }
     this.layout(); this.save();
-    const at = parseTrail(map); if (at && !run && !this.coach) { const ts = twistsOf(at.stop, at.side); this.hint(twistPic(this.art, ts[0].id), ts.map((t) => t.name).join(' and '), ts.map((t) => twistNote(t, at)).join(' ')); }
+    const at = stopOf(map), ts = twistsOf(at.stop, at.side); if (ts.length && !run && !this.coach) this.hint(twistPic(this.art, ts[0].id), ts.map((t) => t.name).join(' and '), ts.map((t) => twistNote(t, at)).join(' '));
   }
+  /** Puts another game on screen. Whatever was open belongs to the old one, and its buttons would do nothing here. */
+  show(game: Game): void { this.select(null); this.hover = null; this.cancelPlacing(); this.game = game; this.paused = false; this.view.forget(); }
   save(): void { if (this.demo || this.game.over === 'lost') return; data.run = this.game.over === 'won' ? null : this.game.save(); store(); }
 
   // ---- Layout ----
@@ -118,9 +119,9 @@ export class Play {
     this.save();
   }
   private finish(win: boolean): void {
-    const g = this.game, p = data.progress, had = starsLeft(p.medals, p.boons); p.pops += g.pops; this.cancelPlacing(); this.select(null);
+    const g = this.game, p = data.progress, had = starsLeft(p); p.pops += g.pops; this.cancelPlacing(); this.select(null);
     if (win) { (p.medals[g.map.id] ??= {})[g.level] = Math.max(p.medals[g.map.id]?.[g.level] ?? 0, 1); this.sound.play('win'); } else this.sound.play('lose');
-    this.gained = starsLeft(p.medals, p.boons) - had; data.run = null; store();
+    this.gained = starsLeft(p) - had; data.run = null; store();
     window.setTimeout(() => this.hooks.done(win), win ? 900 : 500);
   }
 

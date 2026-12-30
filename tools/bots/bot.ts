@@ -10,7 +10,7 @@ import { keyOf, type Power } from './power.ts';
 const P = power as Power;
 /** Careless buys on a whim, sensible reads the hints and the panel, expert also saves up and plans ahead. */
 export type Skill = 'careless' | 'sensible' | 'expert';
-export interface BotOptions { skill: Skill; seed: number; /** Only these defenders may be bought. */ only?: string[]; /** How many defenders are unlocked: total rounds cleared before this game. */ rounds?: number; /** For stops on the trail. */ boons?: Boons }
+export interface BotOptions { skill: Skill; seed: number; /** Only these defenders may be bought. */ only?: string[]; /** How many defenders are unlocked: total rounds cleared before this game. */ rounds?: number; /** Bought before this game. */ boons?: Boons }
 interface Spot { x: number; y: number; cover: number }
 
 /** How much path a defender reaches from a spot, as a share of the spot its power was measured in. */

@@ -128,7 +128,7 @@ export function growGarden(id: string, seed: number, theme: Theme, mayFork: bool
     if ((bed.wet === 1 && !pool) || !roomy(r.paths, r.end, pools, things)) continue;
     const last = LAST[two ? 'fork' : pool ? 'wet' : 'dry'], path = two ? 'Two gates that meet before the pumpkin.' : `A ${mean < 1400 ? 'short' : mean > 1900 ? 'long, winding' : 'winding'} path${r.crossed ? ' that crosses itself' : ''}.`;
     return {
-      id, name: `${FIRST[rng.int(FIRST.length)]} ${last[rng.int(last.length)]}`, tier: 0, theme, pace: Math.round((0.55 + mean / 4100) * (two ? 0.95 : 1) * 100) / 100, paths: r.paths, end: r.end, pools, things,
+      id, name: `${FIRST[rng.int(FIRST.length)]} ${last[rng.int(last.length)]}`, theme, pace: Math.round((0.55 + mean / 4100) * (two ? 0.95 : 1) * 100) / 100, paths: r.paths, end: r.end, pools, things,
       blurb: [path, pool && 'There is water for a Pufferfish.', things.some((t) => t.tall) && 'Tall things block straight shots.'].filter(Boolean).join(' '),
     };
   }

@@ -34,7 +34,7 @@ const cost = (s) => page.evaluate((s) => { const g = window.prickle.play.game; i
 for (;;) {
   const s = await state(); if (s.over) break; if (s.round > +stopAt) break;
   if (Date.now() - t0 > 20 * 60000) throw new Error(`Took too long, at round ${s.round}`);
-  if (s.round !== last && [5, 12, 20, 30, 38].includes(s.round)) await shot(`2-round-${s.round}`); last = s.round;
+  if (s.round !== last && [5, 12, 17].includes(s.round)) await shot(`2-round-${s.round}`); last = s.round;
   const step = plan[next];
   if (step && s.cash >= (await cost(step))) {
     const nudge = misses ? [Math.cos(misses * 2) * misses * 3, Math.sin(misses * 2) * misses * 3] : [0, 0], p = step.place ? await spot(step.x + nudge[0], step.y + nudge[1]) : null;
@@ -60,10 +60,10 @@ for (;;) {
   }
   if (!s.running) { if (touch) await tap('.go'); else await page.keyboard.press('Space'); await wait(60); }
   else if (s.speed < 2) { if (touch) await tap('.go'); else await page.keyboard.press('f'); await wait(60); }
-  if (s.running && (await page.locator('.ability.ready').count()) && s.round > 20) { await tap('.ability.ready'); abilities++; }
+  if (s.running && (await page.locator('.ability.ready').count()) && s.round > 10) { await tap('.ability.ready'); abilities++; }
   if (await page.locator('.hint .x').isVisible()) await tap('.hint .x');
   await wait(250);
 }
 await wait(1500); await shot('4-end'); const e = await state();
 console.log(`${mode}: ${e.over ?? 'stopped'} at round ${e.round}, ${e.lives} lives, ${e.towers} defenders, ${next}/${plan.length} steps, ${used.drag} drags, ${used.tap} taps to place, ${used.upgrade} upgrades, ${abilities} abilities, ${Math.round((Date.now() - t0) / 1000)} s`);
-console.log(errors.length ? `ERRORS\n${[...new Set(errors)].join('\n')}` : 'no errors'); await browser.close(); process.exit(errors.length || (e.over !== 'won' && +stopAt > 40) ? 1 : 0);
+console.log(errors.length ? `ERRORS\n${[...new Set(errors)].join('\n')}` : 'no errors'); await browser.close(); process.exit(errors.length || (e.over !== 'won' && stopAt === '99') ? 1 : 0);

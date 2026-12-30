@@ -26,19 +26,20 @@ Some things are good to know:
 - No defender hurts everything. Quills bounce off nutshells, moss soaks up blasts, and only some defenders see into the mist. The field guide on the title screen explains each balloon you have met.
 - The game saves at the end of every round, so you can close it and pick up where you left off.
 
-There are six gardens in three tiers, and winning any garden opens the next tier. You win on Easy after 40 rounds, on Medium after 60 and on Hard after 80. After that you can play on for as long as you last. New defenders join as you clear rounds, whether you win or lose.
+New defenders join as you clear rounds, whether you win or lose. After you win a garden, you can play on in it for as long as you last.
 
 ## The garden trail
 
-The trail is a row of new gardens that never ends. Open it with **Garden trail** on the title screen.
+The whole game is one trail of gardens that never ends. Press **Play** to see it. While you have a saved game, that button says **Garden trail**, and **Continue** takes you back to your garden.
 
 ![The garden trail and the potting shed on a phone](docs/trail.jpg)
 
-- Every stop offers two gardens that you have not seen before. Win either one to open the next stop. You can go back to any stop you have won.
-- Every garden has a twist that spoils the usual plan. In one, nutshells turn up early. In another, only ten defenders fit, or three of them have the day off. Every fifth stop is a big one with two twists, and from stop 16 every garden has two.
-- A game on the trail is shorter than one in the six gardens, and it skips the slow opening rounds. You start with enough seeds to catch up.
-- Winning earns stars: one on Easy, two on Medium and three on Hard. A big stop pays double. Every medal from the six gardens is worth a star too.
-- Stars buy boons in the potting shed, such as more seeds to start or a longer reach. Boons last for good, but they only work on the trail. You can take your stars back and spend them on something else at any time.
+- Every stop offers two gardens. Win either one to open the next stop. You can go back to any stop you have won.
+- The first three stops are the Home Gardens. They have no twists, so you can learn the game there.
+- From stop 4 on, every garden is new, and each has a twist that spoils the usual plan. In one, nutshells turn up early. In another, only ten defenders fit, or three of them have the day off. Stop 8 and every fifth stop after it are big ones with two twists, and from stop 19 every garden has two.
+- At first you win on Easy after 20 rounds, on Medium after 25 and on Hard after 28. Later stops take a few rounds more. They also skip the slow opening rounds, and you start with enough seeds to catch up.
+- Winning earns stars: one on Easy, two on Medium and three on Hard. A big stop pays double. Only the best win at each stop counts.
+- Stars buy boons in the potting shed, such as more seeds to start or a longer reach. Boons last for good. You can take your stars back and spend them on something else at any time.
 
 Stops get harder along the way and then level off. If one is too hard on Medium, win it on Easy and come back for the other stars later.
 
@@ -83,6 +84,7 @@ Open the address that Vite prints. It ends in `/prickle/`.
 | `npm run bots -- kitchen easy,medium careless,sensible 8` | Plays eight simulated games for each garden, level and kind of player, and prints who won. |
 | `npx vite-node tools/bots/trail.ts -- 1 10 easy,medium sensible 3` | Plays three simulated games in every garden from stop 1 to 10, and prints who won. |
 | `npm run value -- 14000` | Spends the same seeds on every defender and upgrade path, and prints how much each one helps. |
+| `node tools/play/behaviour.mjs` | Checks menus, touches, saving and resuming in a real browser, against `npm run preview`. |
 | `node tools/play/full-game.mjs portrait` | Plays a whole game in a real browser with touches alone, against `npm run preview`. |
 | `node tools/art/render.mjs` | Renders the sprites again. Add `hedgehog --preview` to try one. |
 
@@ -91,7 +93,7 @@ After you change a defender, run `npm run power` first. The simulated players us
 ## How the code is laid out
 
 - `src/sim/` is the game itself. It never touches the page. It runs 30 steps a second, and the same seed and moves always give the same game at any speed.
-  - `trail.ts` holds the stops, twists, boons and stars, and `grow.ts` lays out a new garden from a number. A saved game only holds the garden's id, so changing either one can move the path under defenders that people have already placed.
+  - `trail.ts` holds the stops, twists, boons and stars, and `grow.ts` lays out a new garden from a number. A saved game only holds the garden's id, so changing either one can move the path under defenders that people have already placed. The six gardens at the start are drawn by hand in `maps.ts`.
 - `src/render/` draws the garden with WebGL 2.
 - `src/ui/` holds the controls and the menus.
 - `src/audio/` synthesizes every sound and tune while you play.
