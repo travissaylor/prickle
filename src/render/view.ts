@@ -143,7 +143,7 @@ export class View {
   }
   /** Balloons come out from behind a hedge, so nobody sees them appear. */
   private gates(g: Game): void {
-    const s = this.art.prop, p0 = g.map.theme === 'winter' ? 7 : g.map.theme === 'night' ? 11 : 6, S = this.scale;
+    const s = this.art.prop, p0 = g.map.theme === 'winter' ? 7 : g.map.theme === 'night' ? 11 : g.map.theme === 'shore' ? 9 : 6, S = this.scale;
     for (const p of g.map.paths) {
       const dx = p.xs[8] - p.xs[0], dy = p.ys[8] - p.ys[0], l = Math.hypot(dx, dy) || 1, spots = [-25, 25, -9, 11].map((o, i) => [p.xs[0] - (dy / l) * o - (dx / l) * (i < 2 ? 4 : -4), p.ys[0] + (dx / l) * o - (dy / l) * (i < 2 ? 4 : -4)]).sort((a, b) => this.sy(a[0], a[1]) - this.sy(b[0], b[1]));
       for (const [wx, wy] of spots) { const z = 84 * S; this.cell(s, p0, this.sx(wx, wy), this.sy(wx, wy) - (s.base / s.span) * z * 0.7, z, z); }

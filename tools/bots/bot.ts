@@ -1,15 +1,16 @@
 import { AUBERGINE, FROSTED, GOURD, KINDS, MARROW, MOSSY, NUTSHELL, TOTAL } from '../../src/sim/balloons.ts';
-import { DEFENDERS, canStep } from '../../src/sim/defenders.ts';
+import { DEFENDERS } from '../../src/sim/defenders.ts';
 import { Game, statsFor, type Level, type Saved, type Tower } from '../../src/sim/game.ts';
 import { H, W } from '../../src/sim/maps.ts';
 import { Rng } from '../../src/sim/rng.ts';
+import type { Boons } from '../../src/sim/trail.ts';
 import power from './power.json' with { type: 'json' };
 import { keyOf, type Power } from './power.ts';
 
 const P = power as Power;
 /** Careless buys on a whim, sensible reads the hints and the panel, expert also saves up and plans ahead. */
 export type Skill = 'careless' | 'sensible' | 'expert';
-export interface BotOptions { skill: Skill; seed: number; /** Only these defenders may be bought. */ only?: string[]; /** How many defenders are unlocked: total rounds cleared before this game. */ rounds?: number }
+export interface BotOptions { skill: Skill; seed: number; /** Only these defenders may be bought. */ only?: string[]; /** How many defenders are unlocked: total rounds cleared before this game. */ rounds?: number; /** For stops on the trail. */ boons?: Boons }
 interface Spot { x: number; y: number; cover: number }
 
 /** How much path a defender reaches from a spot, as a share of the spot its power was measured in. */
@@ -28,7 +29,7 @@ export class Bot {
   constructor(readonly g: Game, readonly o: BotOptions) { this.rng = new Rng(o.seed * 31 + 7); this.lastLives = g.lives; }
   private open(kind: number): boolean {
     const d = DEFENDERS[kind];
-    return (!this.o.only || this.o.only.includes(d.id)) && (this.o.rounds ?? 1e9) + this.g.round >= d.unlock && (!d.water || this.g.map.pools.length > 0);
+    return !this.g.closed(kind) && (!this.o.only || this.o.only.includes(d.id)) && (this.o.rounds ?? 1e9) + this.g.round >= d.unlock && (!d.water || this.g.map.pools.length > 0);
   }
   private spot(kind: number): Spot | null {
     let list = this.spots.get(kind);
@@ -119,7 +120,7 @@ export class Bot {
         consider(this.worth(sum.map((q, i) => q + add[i]), n, seen + (k ? v : 0), total + v) - now, cost, () => this.put(kind));
       });
       g.towers.forEach((t, i) => { for (const p of [0, 1] as const) {
-        if (!canStep(t.levels, p)) continue; const cost = g.upgradeCost(t, p); if (cost > cap) continue;
+        if (!g.canGrow(t.levels, p)) continue; const cost = g.upgradeCost(t, p); if (cost > cap) continue;
         const to: [number, number] = [...t.levels]; to[p]++; const id = t.def.id;
         if (id === 'squirrel') { const pay = statsFor(t.def, to).income - t.own.income; if (!worried && pay * left * 0.85 > cost * 1.4) consider(((pay * left) / cost) * 0.16 * cost ** 0.92 / 1000, cost, () => g.upgrade(t, p)); continue; }
         if (id === 'toadstool') {
@@ -143,7 +144,7 @@ export class Bot {
     const g = this.g;
     for (let i = 0; i < 5; i++) {
       if (this.rng.next() < 0.25) return;
-      if (g.towers.length > 2 && this.rng.next() < 0.6) { const t = g.towers[this.rng.int(g.towers.length)], p = this.rng.int(2) as 0 | 1; g.upgrade(t, canStep(t.levels, p) ? p : ((1 - p) as 0 | 1)); }
+      if (g.towers.length > 2 && this.rng.next() < 0.6) { const t = g.towers[this.rng.int(g.towers.length)], p = this.rng.int(2) as 0 | 1; g.upgrade(t, g.canGrow(t.levels, p) ? p : ((1 - p) as 0 | 1)); }
       else { const can = DEFENDERS.map((_, k) => k).filter((k) => this.open(k) && g.price(k) <= g.cash); if (can.length) this.put(can[this.rng.int(can.length)]); }
     }
   }
@@ -158,7 +159,7 @@ export class Bot {
 export interface Outcome { map: string; level: Level; skill: Skill; seed: number; won: boolean; round: number; lives: number; low: number; towers: string; ms: number; cash: number; trace: number[] }
 /** Plays one game from the first round to the end of the level. */
 export function playGame(map: string, level: Level, o: BotOptions, stop = 1e9): { game: Game; out: Outcome } {
-  const t0 = performance.now(), g = new Game(map, level, o.seed), bot = new Bot(g, o), trace: number[] = []; g.loud = false;
+  const t0 = performance.now(), g = new Game(map, level, o.seed, o.boons), bot = new Bot(g, o), trace: number[] = []; g.loud = false;
   while (!g.over && g.round < stop) {
     bot.plan(); g.startRound(); let n = 0;
     while (g.running) { g.step(); if (++n % 30 === 0) { bot.watch(); if (n % 240 === 0) bot.shop(); } if (n > 30 * 60 * 12) throw new Error(`Round ${g.round} never ended on ${map} ${level}`); }

@@ -1,18 +1,26 @@
 import { ANY, AUBERGINE, CHILL, KINDS, MARROW, NUTSHELL, PLUM, leak } from './balloons.ts';
 import { ABILITIES, DEFENDERS, canStep, type Attack, type Defender, type Stats } from './defenders.ts';
-import { H, ROAD, W, mapById, type GardenMap } from './maps.ts';
+import { H, ROAD, W, type GardenMap } from './maps.ts';
 import { Rng } from './rng.ts';
 import { ROUNDS, bossGrowth, payRate, roundGroups, type Group } from './rounds.ts';
+import { depthOf, gardenOf, parseTrail, trailRules, trailWave, type Boons } from './trail.ts';
 
 export const HZ = 30, DT = 1 / HZ;
 export type Level = 'easy' | 'medium' | 'hard';
 export type Aim = 'first' | 'last' | 'close' | 'strong';
 export const AIMS: Aim[] = ['first', 'last', 'close', 'strong'];
-export interface Rules { name: string; price: number; lives: number; speed: number; win: number; cash: number; note: string }
+export interface Rules {
+  name: string; price: number; lives: number; speed: number; win: number; cash: number; note: string;
+  /** Designed rounds skipped before the first one, and how many go by with each round. */ from: number; stride: number;
+  /** Seeds for a finished round, before the round number is added. Nothing at all when 0. */ bonus: number;
+  /** Most defenders that fit. */ room: number; /** Highest upgrade step. */ steps: number; /** Kinds that may not be placed. */ away: number[];
+  /** What boons lend every defender: reach and time between attacks as factors, and balloons more for each shot. */ reach: number; rate: number; pierce: number; /** Share of the usual wait for abilities. */ dew: number;
+}
+const PLAIN = { from: 0, stride: 1, bonus: 100, room: Infinity, steps: 4, away: [], reach: 1, rate: 1, pierce: 0, dew: 1 };
 export const LEVELS: Record<Level, Rules> = {
-  easy: { name: 'Easy', price: 0.7, lives: 200, speed: 0.8, win: 40, cash: 800, note: 'Cheaper defenders, slower balloons.' },
-  medium: { name: 'Medium', price: 1.1, lives: 100, speed: 1.08, win: 60, cash: 650, note: 'The garden as it was meant to be.' },
-  hard: { name: 'Hard', price: 1.2, lives: 60, speed: 1.12, win: 80, cash: 650, note: 'Dearer, faster, and few second chances.' },
+  easy: { name: 'Easy', price: 0.7, lives: 200, speed: 0.8, win: 40, cash: 800, note: 'Cheaper defenders, slower balloons.', ...PLAIN },
+  medium: { name: 'Medium', price: 1.1, lives: 100, speed: 1.08, win: 60, cash: 650, note: 'The garden as it was meant to be.', ...PLAIN },
+  hard: { name: 'Hard', price: 1.2, lives: 60, speed: 1.12, win: 80, cash: 650, note: 'Dearer, faster, and few second chances.', ...PLAIN },
 };
 export const SELL = 0.75;
 
@@ -52,7 +60,7 @@ export type Event =
   | { t: 'win' | 'lose' };
 
 export interface Saved {
-  v: 1; map: string; level: Level; seed: number; rng: number; round: number; cash: number; lives: number; pops: number; free: boolean; nextId: number; owed: number;
+  v: 1; map: string; level: Level; boons?: Boons; seed: number; rng: number; round: number; cash: number; lives: number; pops: number; free: boolean; nextId: number; owed: number;
   towers: { k: string; x: number; y: number; l: [number, number]; a: Aim; s: number; p: number; e: number; c: number; f: boolean; i: number }[];
   piles: { o: number; at: number; path: number; left: number; full: number; rounds: number }[];
 }
@@ -68,13 +76,25 @@ export class Game {
   private groups: (Group & { sent: number; t: number })[] = []; private nextId = 1; private flip = 0; private clock = 0;
   private head = new Int32Array(COLS * ROWS); private link = new Int32Array(1024); private bigs: Balloon[] = [];
 
-  constructor(mapId: string, readonly level: Level, readonly seed: number) {
-    this.map = mapById(mapId); this.rules = LEVELS[level]; this.rng = new Rng(seed);
+  /** `boons` count on the trail only, so the six gardens stay as hard as they were. */
+  constructor(mapId: string, readonly level: Level, readonly seed: number, readonly boons: Boons = {}) {
+    const at = parseTrail(mapId);
+    this.map = gardenOf(mapId); this.rules = at ? trailRules(at, level, LEVELS[level], boons) : LEVELS[level]; this.rng = new Rng(seed);
+    if (at) this.wave = trailWave(at, this.rules);
     this.cash = this.rules.cash; this.lives = this.rules.lives;
   }
 
+  /** How far into the designed rounds this one is. */
+  get depth(): number { return depthOf(this.rules, this.round); }
+
   // ---- What the player can do ----
 
+  /** Why no more of this kind may be placed anywhere, or null. */
+  closed(kind: number): string | null {
+    return this.rules.away.includes(kind) ? `${DEFENDERS[kind].name} has the day off` : this.towers.length >= this.rules.room ? `There is only room for ${this.rules.room} defenders` : null;
+  }
+  /** Whether a defender may take the next step on a path, money aside. */
+  canGrow(levels: readonly [number, number], path: 0 | 1): boolean { return levels[path] < this.rules.steps && canStep(levels, path); }
   price(kind: number): number { return Math.round((DEFENDERS[kind].cost * this.rules.price) / 5) * 5; }
   upgradeCost(t: Tower, path: 0 | 1): number {
     const up = t.def.paths[path][t.levels[path]];
@@ -102,19 +122,19 @@ export class Game {
   place(kind: number, x: number, y: number): Tower | null {
     if (this.over === 'lost') return null;
     const cost = this.price(kind);
-    if (cost > this.cash || this.blocked(kind, x, y)) return null;
+    if (cost > this.cash || this.closed(kind) || this.blocked(kind, x, y)) return null;
     this.cash -= cost;
     const t = this.makeTower(kind, x, y);
     t.spent = cost; t.fresh = !this.running;
     this.towers.push(t); this.refresh();
     return t;
   }
-  canUpgrade(t: Tower, path: 0 | 1): boolean { return canStep(t.levels, path) && this.cash >= this.upgradeCost(t, path); }
+  canUpgrade(t: Tower, path: 0 | 1): boolean { return this.canGrow(t.levels, path) && this.cash >= this.upgradeCost(t, path); }
   upgrade(t: Tower, path: 0 | 1): boolean {
     if (this.over === 'lost' || !this.towers.includes(t) || !this.canUpgrade(t, path)) return false;
     const cost = this.upgradeCost(t, path), had = t.own.ability;
     this.cash -= cost; t.spent += cost; t.levels[path]++;
-    t.own = statsFor(t.def, t.levels);
+    t.own = this.statsOf(t.def, t.levels);
     while (t.cool.length < t.own.attacks.length) t.cool.push(0);
     if (t.own.ability && !had) t.charge = 0;
     this.refresh();
@@ -140,7 +160,7 @@ export class Game {
   useAbility(t: Tower): boolean {
     if (!this.ready(t) || !this.running || !this.towers.includes(t)) return false;
     const id = t.own.ability!;
-    t.charge = ABILITIES[id].cooldown;
+    t.charge = ABILITIES[id].cooldown * this.rules.dew;
     this.emit({ t: 'ability', id, tower: t });
     if (id === 'stash') { this.cash += 3000; t.earned += 3000; this.emit({ t: 'pay', x: t.x, y: t.y, amount: 3000 }); }
     if (id === 'overgrow') for (const o of this.towers) if (near(o, t, t.own.range)) o.wild = 10;
@@ -185,7 +205,7 @@ export class Game {
   private makeBalloon(kind: number, path: number, dist: number): Balloon {
     const b = new Balloon(), k = KINDS[kind];
     b.id = this.nextId++; b.kind = b.top = kind; b.path = path; b.dist = b.was = dist;
-    b.hp = b.maxHp = k.boss ? Math.round(k.hp * bossGrowth(this.round)) : k.hp;
+    b.hp = b.maxHp = k.boss ? Math.round(k.hp * bossGrowth(this.depth)) : k.hp;
     b.x = this.map.paths[path].x(dist); b.y = this.map.paths[path].y(dist);
     this.balloons.push(b);
     return b;
@@ -472,7 +492,7 @@ export class Game {
         this.file(this.balloons.length - 1);
         if (left > 0) this.harm(c, left, type, by, 0, shot);
       }
-      b.kind = k.inside[0]; b.top = Math.min(b.top, Math.max(b.kind, PLUM)); b.hp = b.maxHp = KINDS[b.kind].boss ? Math.round(KINDS[b.kind].hp * bossGrowth(this.round)) : KINDS[b.kind].hp;
+      b.kind = k.inside[0]; b.top = Math.min(b.top, Math.max(b.kind, PLUM)); b.hp = b.maxHp = KINDS[b.kind].boss ? Math.round(KINDS[b.kind].hp * bossGrowth(this.depth)) : KINDS[b.kind].hp;
       if (k.boss && !KINDS[b.kind].boss) this.file(this.balloons.indexOf(b));
       if (left <= 0) return true;
       if ((KINDS[b.kind].resist & type) === type) return true;
@@ -480,14 +500,14 @@ export class Game {
   }
   private owed = 0;
   private pay(n: number, by: Tower | null): void {
-    this.owed += n * payRate(this.round) * (1 + (by?.stats.aura.bounty ?? 0));
+    this.owed += n * payRate(this.depth) * (1 + (by?.stats.aura.bounty ?? 0));
     const whole = Math.floor(this.owed + 1e-6); this.owed -= whole; this.cash += whole;
   }
   private sweep(): void { keep(this.balloons, (b) => !b.dead); }
 
   private endRound(): void {
     this.running = false;
-    const bonus = 100 + this.round;
+    const bonus = this.rules.bonus && this.rules.bonus + this.depth;
     this.cash += bonus;
     for (const t of this.towers) {
       if (t.own.income) { this.cash += t.own.income; t.earned += t.own.income; this.emit({ t: 'pay', x: t.x, y: t.y, amount: t.own.income }); }
@@ -516,8 +536,13 @@ export class Game {
       t.stats = s; t.spots = null;
     }
   }
+  private statsOf(def: Defender, levels: readonly [number, number]): Stats {
+    const s = statsFor(def, levels), { reach, rate, pierce } = this.rules;
+    s.range *= reach; for (const a of s.attacks) { a.rate *= rate; a.pierce += pierce; if (a.mode === 'ring') a.reach *= reach; }
+    return s;
+  }
   private makeTower(kind: number, x: number, y: number): Tower {
-    const def = DEFENDERS[kind], own = statsFor(def, [0, 0]);
+    const def = DEFENDERS[kind], own = this.statsOf(def, [0, 0]);
     return { id: this.nextId++, kind, def, x, y, levels: [0, 0], aim: 'first', spent: 0, pops: 0, earned: 0, own, stats: own, cool: own.attacks.map(() => 0.2), charge: 0, angle: Math.PI / 2, fired: 0, wild: 0, fresh: false, spots: null };
   }
   private emit(e: Event): void { if (this.loud) this.events.push(e); }
@@ -526,20 +551,20 @@ export class Game {
 
   save(): Saved {
     return {
-      v: 1, map: this.map.id, level: this.level, seed: this.seed, rng: this.rng.state, round: this.round, cash: this.cash, lives: this.lives, pops: this.pops, free: this.free, nextId: this.nextId, owed: this.owed,
+      v: 1, map: this.map.id, level: this.level, boons: this.boons, seed: this.seed, rng: this.rng.state, round: this.round, cash: this.cash, lives: this.lives, pops: this.pops, free: this.free, nextId: this.nextId, owed: this.owed,
       towers: this.towers.map((t) => ({ k: t.def.id, x: t.x, y: t.y, l: [...t.levels], a: t.aim, s: t.spent, p: t.pops, e: t.earned, c: Math.max(0, t.charge), f: t.fresh, i: t.id })),
       piles: this.piles.map((p) => ({ o: p.owner.id, at: p.dist, path: p.path, left: p.left, full: p.full, rounds: p.rounds })),
     };
   }
   static load(s: Saved): Game {
-    const g = new Game(s.map, s.level, s.seed);
+    const g = new Game(s.map, s.level, s.seed, s.boons);
     Object.assign(g, { round: s.round, cash: s.cash, lives: s.lives, pops: s.pops, free: s.free });
     g.rng.state = s.rng; g.owed = s.owed ?? 0;
     for (const q of s.towers) {
       const kind = DEFENDERS.findIndex((d) => d.id === q.k); if (kind < 0) continue;
       const t = g.makeTower(kind, q.x, q.y);
       Object.assign(t, { id: q.i, levels: [...q.l], aim: q.a, spent: q.s, pops: q.p, earned: q.e, charge: q.c, fresh: q.f });
-      t.own = t.stats = statsFor(t.def, t.levels); t.cool = t.own.attacks.map(() => 0.2);
+      t.own = t.stats = g.statsOf(t.def, t.levels); t.cool = t.own.attacks.map(() => 0.2);
       g.towers.push(t);
     }
     g.refresh();

@@ -2,7 +2,7 @@ import { Path, type Pt } from './path.ts';
 
 /** The garden is 720 by 480 units. A phone held upright shows it with x and y swapped. */
 export const W = 720, H = 480, ROAD = 20;
-export type Theme = 'spring' | 'pond' | 'formal' | 'autumn' | 'winter' | 'night';
+export type Theme = 'spring' | 'pond' | 'formal' | 'autumn' | 'winter' | 'night' | 'lavender' | 'shore' | 'dusk';
 /** Props come from the `prop` sheet. `block` stops placing there, `tall` also stops straight shots. */
 export interface Thing { p: number; x: number; y: number; s: number; block?: number; tall?: boolean }
 export interface Pool { x: number; y: number; rx: number; ry: number }

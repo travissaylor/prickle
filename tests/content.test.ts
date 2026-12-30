@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { KINDS, TOTAL } from '../src/sim/balloons.ts';
 import { ABILITIES, DEFENDERS, canStep } from '../src/sim/defenders.ts';
-import { Game, LEVELS, statsFor, type Level } from '../src/sim/game.ts';
-import { H, MAPS, ROAD, W } from '../src/sim/maps.ts';
+import { LEVELS, statsFor, type Level } from '../src/sim/game.ts';
+import { MAPS } from '../src/sim/maps.ts';
 import { HINTS, ROUNDS, bossGrowth, parseRound, payRate, roundGroups } from '../src/sim/rounds.ts';
+import { sound } from './helpers.ts';
 
 describe('what is in the game', () => {
   it('has everything the brief asks for', () => {
@@ -28,18 +29,7 @@ describe('what is in the game', () => {
 });
 
 describe('gardens', () => {
-  for (const m of MAPS) it(`${m.name} has whole paths and room for every defender`, () => {
-    for (const p of m.paths) {
-      expect(p.length).toBeGreaterThan(900);
-      const x0 = p.x(0), y0 = p.y(0); expect(x0 < 0 || x0 > W || y0 < 0 || y0 > H).toBe(true);
-      expect(Math.hypot(p.x(p.length) - m.end.x, p.y(p.length) - m.end.y)).toBeLessThan(2);
-      for (let d = 0; d < p.length - 5; d += 5) expect(Math.hypot(p.x(d + 5) - p.x(d), p.y(d + 5) - p.y(d))).toBeLessThan(6);
-      // Nothing solid may stand on the path.
-      for (const t of m.things) if (t.block) expect(p.nearest(t.x, t.y).gap, `prop ${t.p} at ${t.x},${t.y}`).toBeGreaterThan(ROAD + t.block * 0.4);
-    }
-    const g = new Game(m.id, 'easy', 1);
-    DEFENDERS.forEach((d, k) => { let n = 0; for (let x = 20; x < W; x += 20) for (let y = 20; y < H; y += 20) if (!g.blocked(k, x, y)) n++; if (d.water && !m.pools.length) expect(n).toBe(0); else expect(n, d.id).toBeGreaterThan(d.water ? 2 : 90); });
-  });
+  for (const m of MAPS) it(`${m.name} has whole paths and room for every defender`, () => sound(m));
 });
 
 describe('rounds', () => {
