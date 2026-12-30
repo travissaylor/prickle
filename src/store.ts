@@ -1,15 +1,16 @@
 import { DEFENDERS } from './sim/defenders.ts';
 import type { Level, Saved } from './sim/game.ts';
 import { MAPS, type GardenMap } from './sim/maps.ts';
+import type { Boons } from './sim/trail.ts';
 
 export interface Settings { music: number; sound: number; calm: boolean; fewer: boolean; confirm: boolean; auto: boolean }
-export interface Progress { medals: Record<string, Partial<Record<Level, number>>>; best: Record<string, number>; rounds: number; pops: number; games: number; met: number[]; seen: string[]; taught: boolean }
+export interface Progress { medals: Record<string, Partial<Record<Level, number>>>; best: Record<string, number>; rounds: number; pops: number; games: number; met: number[]; seen: string[]; taught: boolean; boons: Boons }
 interface Data { v: 1; settings: Settings; progress: Progress; run: Saved | null }
 const KEY = 'prickle';
 const fresh = (): Data => ({
   v: 1,
   settings: { music: 0.6, sound: 0.8, calm: matchMedia('(prefers-reduced-motion: reduce)').matches, fewer: false, confirm: false, auto: false },
-  progress: { medals: {}, best: {}, rounds: 0, pops: 0, games: 0, met: [], seen: [], taught: false }, run: null,
+  progress: { medals: {}, best: {}, rounds: 0, pops: 0, games: 0, met: [], seen: [], taught: false, boons: {} }, run: null,
 });
 function read(): Data {
   const base = fresh();

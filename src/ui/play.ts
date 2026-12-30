@@ -1,20 +1,22 @@
 import { KINDS } from '../sim/balloons.ts';
-import { ABILITIES, DEFENDERS, canStep } from '../sim/defenders.ts';
+import { ABILITIES, DEFENDERS } from '../sim/defenders.ts';
 import { AIMS, DT, Game, LEVELS, type Event, type Level, type Saved, type Tower } from '../sim/game.ts';
-import { HINTS, roundGroups } from '../sim/rounds.ts';
+import { HINTS } from '../sim/rounds.ts';
+import { depthOf, parseTrail, starsLeft, twistNote, twistsOf } from '../sim/trail.ts';
 import { cellUrl, portrait, type Art } from '../render/art.ts';
 import type { Ghost, View } from '../render/view.ts';
 import type { Sound } from '../audio/sound.ts';
 import { data, defenderOpen, store } from '../store.ts';
 import { ICON, h, num } from './dom.ts';
 import { Coach } from './coach.ts';
+import { twistPic } from './pics.ts';
 
 const SPEEDS = [1, 2, 3], HOLD = 74;
 export interface PlayHooks { pause: () => void; done: (won: boolean) => void }
 
 /** One game on screen: the counters, the tray, placing, the upgrade panel and the clock. */
 export class Play {
-  game!: Game; selected: Tower | null = null; hover: Tower | null = null; paused = false; speed = 0; demo = false;
+  game!: Game; selected: Tower | null = null; hover: Tower | null = null; paused = false; speed = 0; demo = false; /** Stars the last win was worth. */ gained = 0;
   private acc = 0; private ghost: Ghost | null = null; private mode: 'none' | 'drag' | 'adjust' = 'none'; private grab: { id: number; x: number; y: number; gx: number; gy: number; moved: boolean } | null = null;
   private trail: { t: number; x: number; y: number }[] = []; private shown: Record<string, string> = {}; private panelKey = ''; private abilityKey = ''; private toastTimer = 0; private openedAt = 0;
   readonly root: HTMLElement; private el: Record<string, HTMLElement> = {}; private tray: HTMLButtonElement[] = []; private coach: Coach | null = null; private glide = 0;
@@ -44,12 +46,13 @@ export class Play {
   }
 
   start(map: string, level: Level, run?: Saved): void {
-    this.game = run ? Game.load(run) : new Game(map, level, (Math.random() * 2 ** 31) | 0);
+    this.game = run ? Game.load(run) : new Game(map, level, (Math.random() * 2 ** 31) | 0, data.progress.boons);
     this.game.auto = data.settings.auto; this.paused = false; this.speed = 0; this.acc = 0; this.selected = this.hover = null; this.shown = {}; this.panelKey = this.abilityKey = '';
     this.cancelPlacing(); this.view.forget(); this.el.hint.hidden = true; this.el.toast.classList.remove('on');
     this.coach?.stop(); this.coach = !run && !data.progress.taught ? new Coach(this, this.root) : null;
     if (!run) { data.progress.games++; data.run = null; store(); }
     this.layout(); this.save();
+    const at = parseTrail(map); if (at && !run && !this.coach) { const ts = twistsOf(at.stop, at.side); this.hint(twistPic(this.art, ts[0].id), ts.map((t) => t.name).join(' and '), ts.map((t) => twistNote(t, at)).join(' ')); }
   }
   save(): void { if (this.demo || this.game.over === 'lost') return; data.run = this.game.over === 'won' ? null : this.game.save(); store(); }
 
@@ -100,7 +103,7 @@ export class Play {
       case 'boss': s.play('boss'); if (!p.met.includes(e.kind)) p.met.push(e.kind); this.toast(`${KINDS[e.kind].name} is here!`); break;
       case 'leak': s.play('leak'); this.lastHurt = performance.now(); break;
       case 'ability': s.play(e.id === 'midwinter' ? 'frost' : 'ability'); break;
-      case 'roundStart': s.play('start'); this.dropHint(); for (const q of roundGroups(e.round)) if (!p.met.includes(q.kind)) p.met.push(q.kind); break;
+      case 'roundStart': s.play('start'); this.dropHint(); for (const q of this.game.wave(e.round)) if (!p.met.includes(q.kind)) p.met.push(q.kind); break;
       case 'roundEnd': this.roundEnd(e.round, e.bonus); break;
       case 'win': case 'lose': this.finish(e.t === 'win'); break;
     }
@@ -111,13 +114,13 @@ export class Play {
     this.sound.play('clear'); this.toast(`Round ${round} clear. +${num(bonus)} seeds`);
     const fresh = DEFENDERS.findIndex((_, i) => !had[i] && defenderOpen(i));
     if (fresh >= 0) { this.sound.play('unlock'); this.hint(portrait(this.art, fresh), `New defender: ${DEFENDERS[fresh].name}`, DEFENDERS[fresh].note); }
-    else { const n = HINTS[round + 1]; if (n) { const kind = roundGroups(round + 1).reduce((a, b) => (b.kind > a.kind ? b : a)).kind; this.hint(kind < 13 ? cellUrl(this.art, 'balloon', kind) : cellUrl(this.art, (['marrow', 'melon', 'aubergine', 'moon'] as const)[kind - 13], 0), `Round ${round + 1}`, n); } }
+    else { const n = HINTS[depthOf(this.game.rules, round + 1)]; if (n) { const kind = this.game.wave(round + 1).reduce((a, b) => (b.kind > a.kind ? b : a)).kind; this.hint(kind < 13 ? cellUrl(this.art, 'balloon', kind) : cellUrl(this.art, (['marrow', 'melon', 'aubergine', 'moon'] as const)[kind - 13], 0), `Round ${round + 1}`, n); } }
     this.save();
   }
   private finish(win: boolean): void {
-    const g = this.game, p = data.progress; p.pops += g.pops; this.cancelPlacing(); this.select(null);
+    const g = this.game, p = data.progress, had = starsLeft(p.medals, p.boons); p.pops += g.pops; this.cancelPlacing(); this.select(null);
     if (win) { (p.medals[g.map.id] ??= {})[g.level] = Math.max(p.medals[g.map.id]?.[g.level] ?? 0, 1); this.sound.play('win'); } else this.sound.play('lose');
-    data.run = null; store();
+    this.gained = starsLeft(p.medals, p.boons) - had; data.run = null; store();
     window.setTimeout(() => this.hooks.done(win), win ? 900 : 500);
   }
 
@@ -144,7 +147,7 @@ export class Play {
   }
   private buy(path: 0 | 1): void {
     const t = this.selected; if (!t) return;
-    if (!canStep(t.levels, path)) return this.sound.play('no');
+    if (!this.game.canGrow(t.levels, path)) return this.sound.play('no');
     const cost = this.game.upgradeCost(t, path);
     if (this.game.upgrade(t, path)) { this.sound.play('upgrade'); this.save2(); } else { this.sound.play('no'); this.toast(`${num(cost - this.game.cash)} more seeds needed`); }
   }
@@ -162,9 +165,9 @@ export class Play {
     if (this.shown.auto !== `${g.auto}`) { this.shown.auto = `${g.auto}`; e.auto.classList.toggle('on', g.auto); e.auto.setAttribute('aria-pressed', `${g.auto}`); }
     const wet = g.map.pools.length > 0;
     DEFENDERS.forEach((d, i) => {
-      const open = defenderOpen(i), cost = g.price(i), st = !open ? 'lock' : d.water && !wet ? 'dry' : g.cash < cost ? 'dear' : 'ok', key = `${st}${open ? cost : d.unlock - data.progress.rounds}`;
+      const open = defenderOpen(i), cost = g.price(i), away = g.rules.away.includes(i), st = !open ? 'lock' : away || (d.water && !wet) ? 'dry' : g.cash < cost || g.closed(i) ? 'dear' : 'ok', key = `${st}${open ? cost : d.unlock - data.progress.rounds}`;
       if (this.shown[`t${i}`] === key) return; this.shown[`t${i}`] = key;
-      const b = this.tray[i]; b.dataset.state = st; b.querySelector('.price')!.textContent = open ? num(cost) : `${d.unlock - data.progress.rounds} to go`;
+      const b = this.tray[i]; b.dataset.state = st; b.querySelector('.price')!.textContent = open ? (away ? 'Away' : num(cost)) : `${d.unlock - data.progress.rounds} to go`;
     });
     this.drawPanel(); this.drawAbilities();
   }
@@ -176,10 +179,10 @@ export class Play {
       this.panelKey = key; e.hidden = false; this.el.tray.hidden = true; this.root.classList.add('picked');
       const fights = t.own.attacks.some((a) => a.mode !== 'trap' && a.mode !== 'pulse' && a.mode !== 'ring');
       const card = (p: 0 | 1) => {
-        const up = t.def.paths[p][t.levels[p]], open = canStep(t.levels, p), full = t.levels[p] >= 4;
-        const pips = h('span', { class: 'pips' }, ...[0, 1, 2, 3].map((i) => h('i', { class: i < t.levels[p] ? 'on' : t.levels[1 - p] > 2 && i > 1 ? 'shut' : '' })));
+        const up = t.def.paths[p][t.levels[p]], open = g.canGrow(t.levels, p), young = t.levels[p] === g.rules.steps, full = t.levels[p] >= 4;
+        const pips = h('span', { class: 'pips' }, ...[0, 1, 2, 3].map((i) => h('i', { class: i < t.levels[p] ? 'on' : i >= g.rules.steps || (t.levels[1 - p] > 2 && i > 1) ? 'shut' : '' })));
         return h('button', { class: `card p${p} ${full ? 'full' : !open ? 'shut' : can[p] ? 'can' : 'dear'}`, 'data-path': `${p}`, onclick: () => this.buy(p) },
-          h('b', {}, full ? 'Fully grown' : open ? up.name : 'Path closed'), h('small', {}, full ? `${t.def.pathNames[p]} path complete.` : open ? up.note : `This one chose the ${t.def.pathNames[1 - p]} path.`),
+          h('b', {}, full ? 'Fully grown' : open ? up.name : young ? 'Young garden' : 'Path closed'), h('small', {}, full ? `${t.def.pathNames[p]} path complete.` : open ? up.note : young ? `Nobody here grows past step ${g.rules.steps}.` : `This one chose the ${t.def.pathNames[1 - p]} path.`),
           h('span', { class: 'foot' }, !full && open && h('span', { class: 'cost' }, h('img', { src: cellUrl(this.art, 'icon', 0), alt: '' }), num(costs[p]), h('kbd', {}, p ? 'E' : 'Q')), pips));
       };
       const sellB = h('button', { class: `sell ${t.fresh ? 'undo' : ''}` }); let armed = 0;
@@ -216,7 +219,7 @@ export class Play {
   // ---- Placing ----
 
   private refuse(kind: number): boolean {
-    const d = DEFENDERS[kind], g = this.game, why = !defenderOpen(kind) ? `${d.name} joins after ${d.unlock - data.progress.rounds} more rounds` : d.water && !g.map.pools.length ? `${d.name} needs a pond` : g.cash < g.price(kind) ? `${num(g.price(kind) - g.cash)} more seeds needed` : null;
+    const d = DEFENDERS[kind], g = this.game, why = !defenderOpen(kind) ? `${d.name} joins after ${d.unlock - data.progress.rounds} more rounds` : d.water && !g.map.pools.length ? `${d.name} needs a pond` : g.closed(kind) ? g.closed(kind) : g.cash < g.price(kind) ? `${num(g.price(kind) - g.cash)} more seeds needed` : null;
     if (why) { this.sound.play('no'); this.toast(why); }
     return !!why;
   }

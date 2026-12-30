@@ -16,7 +16,7 @@ async function start(): Promise<void> {
   const canvas = $('garden') as HTMLCanvasElement, batch = new Batch(canvas), bar = $('loading');
   const [art] = await Promise.all([loadArt(batch, (p) => bar.style.setProperty('--part', `${p}`)), document.fonts.load('20px "Prickle Round"')]);
   const sound = new Sound(), view = new View(canvas, batch, art); const look = () => { view.calm = data.settings.calm; view.fewer = data.settings.fewer; }; look(); sound.levels(data.settings.sound, data.settings.music);
-  const tunes = { spring: 'day', pond: 'day', formal: 'day', autumn: 'day', winter: 'cool', night: 'night' } as const;
+  const tunes = { spring: 'day', pond: 'day', formal: 'day', autumn: 'day', winter: 'cool', night: 'night', lavender: 'cool', shore: 'day', dusk: 'night' } as const;
 
   const play: Play = new Play(view, art, sound, {
     pause: () => pause(),
