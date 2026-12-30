@@ -219,7 +219,7 @@ export class Play {
   // ---- Placing ----
 
   private refuse(kind: number): boolean {
-    const d = DEFENDERS[kind], g = this.game, why = !defenderOpen(kind) ? `${d.name} joins after ${d.unlock - data.progress.rounds} more rounds` : d.water && !g.map.pools.length ? `${d.name} needs a pond` : g.closed(kind) ? g.closed(kind) : g.cash < g.price(kind) ? `${num(g.price(kind) - g.cash)} more seeds needed` : null;
+    const d = DEFENDERS[kind], g = this.game, why = !defenderOpen(kind) ? `${d.name} joins after ${d.unlock - data.progress.rounds} more rounds` : d.water && !g.map.pools.length ? `${d.name} needs a pond` : g.closed(kind) ?? (g.cash < g.price(kind) ? `${num(g.price(kind) - g.cash)} more seeds needed` : null);
     if (why) { this.sound.play('no'); this.toast(why); }
     return !!why;
   }

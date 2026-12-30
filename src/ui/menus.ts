@@ -77,7 +77,7 @@ export class Menus {
   private shed(stop: number): void {
     const p = data.progress, can = starsLeft(p.medals, p.boons), head = this.head('Potting shed', () => this.trail(stop)); head.append(this.purse());
     const set = (boons: typeof p.boons) => { p.boons = boons; store(); const at = this.root.querySelector('.list')!.scrollTop; this.shed(stop); this.root.querySelector('.list')!.scrollTop = at; };
-    this.show('list shed', head, h('p', { class: 'blurb' }, 'Boons help in every garden on the trail, for good. The six gardens stay as they are.'),
+    this.show('list shed', head, h('p', { class: 'blurb' }, 'Boons last for good and help all along the trail, though a twist can undo one. The six gardens stay as they are.'),
       h('div', { class: 'guide-body' }, ...BOONS.map((b) => {
         const n = p.boons[b.id] ?? 0, cost = boonCost(b, n), full = n >= b.costs.length;
         return h('div', { class: 'entry boon', 'data-boon': b.id }, h('img', { src: boonPic(this.art, b.id), alt: '' }), h('div', {}, h('b', {}, b.name), h('p', {}, n ? `${b.sum(n)}.` : b.note), !full && h('small', {}, `Next: ${b.sum(n + 1)}`), h('span', { class: 'pips' }, ...b.costs.map((_, i) => h('i', { class: i < n ? 'on' : '' })))),
