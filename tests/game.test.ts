@@ -64,6 +64,6 @@ describe('saving', () => {
     expect(a.round).toBe(g.round); expect(a.cash).toBe(g.cash); expect(a.lives).toBe(g.lives); expect(a.towers.map((t) => [t.def.id, t.x, t.y, t.levels, t.spent, t.pops, t.stats])).toEqual(g.towers.map((t) => [t.def.id, t.x, t.y, t.levels, t.spent, t.pops, t.stats]));
     play(a); play(b); expect(a.digest()).toBe(b.digest());
   });
-  it('wins at the last round, then lets you play on', () => { const g = garden([group(0, 1)], 'kitchen', 'easy'); plant(g, 'hedgehog', 246, 178); g.round = 39; play(g); expect(g.over).toBe('won'); g.keepGoing(); play(g); expect(g.round).toBe(41); expect(g.over).toBeNull(); expect(Game.load(g.save()).free).toBe(true); });
+  it('wins at the last round, then lets you play on', () => { const g = garden([group(0, 1)], 'kitchen', 'easy'); plant(g, 'hedgehog', 246, 178); g.round = g.rules.win - 1; play(g); expect(g.over).toBe('won'); g.keepGoing(); play(g); expect(g.round).toBe(g.rules.win + 1); expect(g.over).toBeNull(); expect(Game.load(g.save()).free).toBe(true); });
   it('knows every defender by name', () => { const g = garden(undefined, 'lily'); DEFENDERS.forEach((d) => { for (let x = 24; x < 700; x += 12) for (let y = 24; y < 460; y += 12) if (!g.towers.some((t) => t.def === d)) g.place(byId(d.id), x, y); }); expect(Game.load(g.save()).towers.map((t) => t.def.id)).toEqual(DEFENDERS.map((d) => d.id)); });
 });

@@ -13,7 +13,7 @@ describe('what is in the game', () => {
     expect(DEFENDERS.length).toBeGreaterThanOrEqual(10);
     expect(DEFENDERS.filter((d) => d.paths.flat().some((u) => { const s = d.base(); d.paths.forEach((p) => p.includes(u) && p.forEach((q) => q.apply(s))); return s.ability; })).length).toBeGreaterThanOrEqual(2);
     expect(new Set(DEFENDERS.flatMap((d) => [statsFor(d, [4, 0]).ability, statsFor(d, [0, 4]).ability]).filter(Boolean))).toEqual(new Set(Object.keys(ABILITIES)));
-    for (const tier of [0, 1, 2]) expect(MAPS.filter((m) => m.tier === tier).length).toBeGreaterThan(0);
+    expect(MAPS.length).toBeGreaterThanOrEqual(6);
     expect(MAPS.some((m) => m.pools.length) && MAPS.some((m) => m.paths.length > 1) && MAPS.some((m) => m.things.some((t) => t.tall))).toBe(true);
     expect(ROUNDS.length).toBeGreaterThanOrEqual(LEVELS.hard.win); expect(LEVELS.hard.win).toBeGreaterThanOrEqual(60);
   });

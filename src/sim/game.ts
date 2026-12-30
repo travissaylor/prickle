@@ -3,7 +3,7 @@ import { ABILITIES, DEFENDERS, canStep, type Attack, type Defender, type Stats }
 import { H, ROAD, W, type GardenMap } from './maps.ts';
 import { Rng } from './rng.ts';
 import { ROUNDS, bossGrowth, payRate, roundGroups, type Group } from './rounds.ts';
-import { depthOf, gardenOf, parseTrail, trailRules, trailWave, type Boons } from './trail.ts';
+import { HOME, depthOf, gardenOf, stopOf, trailRules, trailWave, type Boons } from './trail.ts';
 
 export const HZ = 30, DT = 1 / HZ;
 export type Level = 'easy' | 'medium' | 'hard';
@@ -17,6 +17,7 @@ export interface Rules {
   /** What boons lend every defender: reach and time between attacks as factors, and balloons more for each shot. */ reach: number; rate: number; pierce: number; /** Share of the usual wait for abilities. */ dew: number;
 }
 const PLAIN = { from: 0, stride: 1, bonus: 100, room: Infinity, steps: 4, away: [], reach: 1, rate: 1, pierce: 0, dew: 1 };
+/** What each level starts from. `trailRules` works out the rest for every stop. */
 export const LEVELS: Record<Level, Rules> = {
   easy: { name: 'Easy', price: 0.7, lives: 200, speed: 0.8, win: 40, cash: 800, note: 'Cheaper defenders, slower balloons.', ...PLAIN },
   medium: { name: 'Medium', price: 1.1, lives: 100, speed: 1.08, win: 60, cash: 650, note: 'The garden as it was meant to be.', ...PLAIN },
@@ -60,7 +61,7 @@ export type Event =
   | { t: 'win' | 'lose' };
 
 export interface Saved {
-  v: 1; map: string; level: Level; boons?: Boons; seed: number; rng: number; round: number; cash: number; lives: number; pops: number; free: boolean; nextId: number; owed: number;
+  /** Version 1 is from when the six gardens were a mode of their own, with 40, 60 or 80 rounds. */ v: 1 | 2; map: string; level: Level; boons?: Boons; seed: number; rng: number; round: number; cash: number; lives: number; pops: number; free: boolean; nextId: number; owed: number;
   towers: { k: string; x: number; y: number; l: [number, number]; a: Aim; s: number; p: number; e: number; c: number; f: boolean; i: number }[];
   piles: { o: number; at: number; path: number; left: number; full: number; rounds: number }[];
 }
@@ -76,11 +77,11 @@ export class Game {
   private groups: (Group & { sent: number; t: number })[] = []; private nextId = 1; private flip = 0; private clock = 0;
   private head = new Int32Array(COLS * ROWS); private link = new Int32Array(1024); private bigs: Balloon[] = [];
 
-  /** `boons` count on the trail only, so the six gardens stay as hard as they were. */
-  constructor(mapId: string, readonly level: Level, readonly seed: number, readonly boons: Boons = {}) {
-    const at = parseTrail(mapId);
-    this.map = gardenOf(mapId); this.rules = at ? trailRules(at, level, LEVELS[level], boons) : LEVELS[level]; this.rng = new Rng(seed);
-    if (at) this.wave = trailWave(at, this.rules);
+  /** `long` finishes a game saved in one of the six gardens before they joined the trail, by the rules it began with. */
+  constructor(mapId: string, readonly level: Level, readonly seed: number, readonly boons: Boons = {}, readonly long = false) {
+    const at = stopOf(mapId);
+    this.map = gardenOf(mapId); this.rules = long ? LEVELS[level] : trailRules(at, level, LEVELS[level], boons); this.rng = new Rng(seed);
+    if (!long) this.wave = trailWave(at, this.rules);
     this.cash = this.rules.cash; this.lives = this.rules.lives;
   }
 
@@ -551,13 +552,13 @@ export class Game {
 
   save(): Saved {
     return {
-      v: 1, map: this.map.id, level: this.level, boons: this.boons, seed: this.seed, rng: this.rng.state, round: this.round, cash: this.cash, lives: this.lives, pops: this.pops, free: this.free, nextId: this.nextId, owed: this.owed,
+      v: this.long ? 1 : 2, map: this.map.id, level: this.level, boons: this.boons, seed: this.seed, rng: this.rng.state, round: this.round, cash: this.cash, lives: this.lives, pops: this.pops, free: this.free, nextId: this.nextId, owed: this.owed,
       towers: this.towers.map((t) => ({ k: t.def.id, x: t.x, y: t.y, l: [...t.levels], a: t.aim, s: t.spent, p: t.pops, e: t.earned, c: Math.max(0, t.charge), f: t.fresh, i: t.id })),
       piles: this.piles.map((p) => ({ o: p.owner.id, at: p.dist, path: p.path, left: p.left, full: p.full, rounds: p.rounds })),
     };
   }
   static load(s: Saved): Game {
-    const g = new Game(s.map, s.level, s.seed, s.boons);
+    const g = new Game(s.map, s.level, s.seed, s.boons, s.v === 1 && stopOf(s.map).stop <= HOME);
     Object.assign(g, { round: s.round, cash: s.cash, lives: s.lives, pops: s.pops, free: s.free });
     g.rng.state = s.rng; g.owed = s.owed ?? 0;
     for (const q of s.towers) {
